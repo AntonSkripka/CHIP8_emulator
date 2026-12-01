@@ -4,21 +4,21 @@
 
 ## Essence
 
-Reads a disk entry; decodes `.asm`/`.chip` text into the editor and sends other nonempty byte files to the ROM runner.
+Reads payload and metadata; reports detected integrity failures, loads `.asm`/`.chip` source, or sends other files and metadata to the ROM runner.
 
 ## Contract
 
 - **Input:** `filename` from the source declaration.
 - **Output:** Returns the value described by the source branches.
-- **Side effects:** No external mutation; it computes a value from the supplied arguments.
+- **Side effects:** May display an alert, call the source loader or ROM runner, and log the action.
 
 ## Deep explanation
 
-Reads a disk entry; decodes `.asm`/`.chip` text into the editor and sends other nonempty byte files to the ROM runner. Control is gated by `!romBytes || romBytes.length === 0`, `filename.toLowerCase().endsWith('.asm') || filename.toLowerCase().endsWith('.chip')`, `this.editor`. The concrete calls in this body are `readFile()`, `showAlert()`, `toLowerCase()`, `endsWith()`, `TextDecoder()`.
+It prefers `readFileWithMetadata` and falls back to payload-only `readFile`. A `DISK_INTEGRITY_ERROR` is surfaced to the user; other exceptions propagate. Source suffixes are checked case-insensitively and decoded as text. Binary files are passed to `onRunRom` with their metadata.
 
 ## Potential weak points
 
-The file action classifies source only by `.asm`/`.chip` suffix and treats every other nonempty file as a ROM.
+Classification is suffix-based; every other non-empty file is treated as a ROM. The fallback path without metadata cannot pass saved options to the runner.
 
 ## Glossary
 

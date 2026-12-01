@@ -6,7 +6,7 @@ Theme-specific values for mono, green, amber and blue palettes.
 
 ## Detailed flow
 
-The stylesheet defines the initial root tokens and overrides them under `:root[data-theme="mono"]`, `"green"`, `"amber"` and `"blue"`. Each palette supplies background/surface/text/accent/border/shadow and glow values; green is the default when no theme attribute is present. Additional paired selectors tune image/filter or shared accent effects by palette. JavaScript sets only the `data-theme` name; CSS resolves the actual values.
+The stylesheet defines the initial root tokens and overrides them under `:root[data-theme="mono"]`, `"green"`, `"amber"` and `"blue"`. Each palette supplies background/surface/text/accent/border/shadow and glow values; green is the default when no theme attribute is present. Each palette also defines `--shop-image-filter`, consumed by game-card and game-details preview images. The separate `data-gif-color-mode="original"` override sets that filter to `none`, while `theme` mode leaves the active palette filter in place. JavaScript sets the root `data-theme` and `data-gif-color-mode` attributes; CSS resolves the actual values.
 
 ## Function/component pages
 
@@ -16,7 +16,7 @@ The stylesheet defines the initial root tokens and overrides them under `:root[d
 
 - **File:** `web/styles/themes.css`
 - **Chapter:** [Themes and styles](../README.md)
-- **Direct dependencies/data:** Root `data-theme` names written by `ThemeManager` in `web/src/themes/theme_manager.js`.
+- **Direct dependencies/data:** Root `data-theme` names written by `ThemeManager` in `web/src/themes/theme_manager.js`; `data-gif-color-mode` is written by `web/src/ui/terminal_shell.js`. The image filter is consumed by `web/src/shop/components/GameCard/GameCard.styled.jsx` and `web/src/shop/components/GameDetails/GameDetails.styled.jsx`.
 
 ## Glossary
 

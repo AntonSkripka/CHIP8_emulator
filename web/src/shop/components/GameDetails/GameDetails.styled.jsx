@@ -111,16 +111,99 @@ export const DetailsCloseButton = styled.button`
     flex: 0 0 auto;
 `;
 
-export const DetailsImage = styled.img`
+export const MediaCarousel = styled.section`
+    width: 100%;
+`;
+
+export const MediaFrame = styled.div`
+    position: relative;
+    display: grid;
+    min-height: 120px;
+    max-height: min(44vh, 420px);
+    overflow: hidden;
+    place-items: center;
+    border: 1px solid ${({ theme }) => theme.borderColor};
+    background: ${({ theme }) => theme.backgroundColor};
+    box-shadow: inset 0 0 14px ${({ theme }) => theme.shadowColor};
+`;
+
+export const MediaImage = styled.img`
     display: block;
     width: 100%;
     max-height: min(44vh, 420px);
     min-height: 120px;
-    flex: 0 0 auto;
     object-fit: contain;
-    border: 1px solid ${({ theme }) => theme.borderColor};
-    background: ${({ theme }) => theme.backgroundColor};
+    image-rendering: pixelated;
     filter: var(--shop-image-filter);
+    transition: filter 250ms ease;
+`;
+
+export const MediaNavButton = styled.button`
+    position: absolute;
+    top: 50%;
+    ${({ $side }) => `${$side}: 10px;`}
+    display: grid;
+    width: 38px;
+    height: 44px;
+    place-items: center;
+    transform: translateY(-50%);
+    border: 1px solid ${({ theme }) => theme.accentColor};
+    color: ${({ theme }) => theme.accentColor};
+    background: color-mix(in srgb, ${({ theme }) => theme.backgroundColor} 88%, transparent);
+    box-shadow: 0 0 10px ${({ theme }) => theme.shadowColor};
+    cursor: pointer;
+    font: inherit;
+    font-size: 1.5rem;
+    line-height: 1;
+    transition: color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+
+    &:hover,
+    &:focus-visible {
+        color: ${({ theme }) => theme.backgroundColor};
+        background: ${({ theme }) => theme.accentColor};
+        box-shadow: 0 0 16px ${({ theme }) => theme.shadowColor};
+    }
+`;
+
+export const MediaControls = styled.div`
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 34px;
+    padding: 5px 8px;
+    border: 1px solid ${({ theme }) => theme.borderColor};
+    border-top: 0;
+    color: ${({ theme }) => theme.accentColor};
+    background: ${({ theme }) => theme.surfaceRaised};
+    letter-spacing: 0.08em;
+`;
+
+export const MediaCounter = styled.span`
+    font-size: 0.9rem;
+    white-space: nowrap;
+`;
+
+export const MediaIndicators = styled.div`
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+`;
+
+export const MediaIndicator = styled.button`
+    width: 13px;
+    height: 13px;
+    padding: 0;
+    border: 1px solid ${({ theme }) => theme.accentColor};
+    background: ${({ theme, $active }) => $active ? theme.accentColor : 'transparent'};
+    box-shadow: ${({ theme, $active }) => $active ? `0 0 7px ${theme.shadowColor}` : 'none'};
+    cursor: pointer;
+
+    &:focus-visible {
+        outline: 2px solid ${({ theme }) => theme.accentColor};
+        outline-offset: 3px;
+    }
 `;
 
 export const DetailsImagePlaceholder = styled.div`
@@ -130,7 +213,6 @@ export const DetailsImagePlaceholder = styled.div`
     min-height: 120px;
     flex: 0 0 auto;
     place-items: center;
-    border: 1px solid ${({ theme }) => theme.borderColor};
     background: ${({ theme }) => theme.backgroundColor};
     color: ${({ theme }) => theme.mutedColor};
     font-size: 0.9rem;

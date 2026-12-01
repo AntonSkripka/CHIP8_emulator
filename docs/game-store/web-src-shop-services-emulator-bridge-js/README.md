@@ -2,11 +2,11 @@
 
 ## Purpose
 
-Catalog/ROM fetches and transfer to the virtual disk or emulator.
+Catalog/ROM fetches, SHA-256 integrity verification, in-place restoration, and transfer to the virtual disk or emulator.
 
 ## Detailed flow
 
-The bridge resolves URL paths against the configured base and document URI. Catalog JSON fetches run concurrently and receive shallow root-shape validation. ROM fetches check HTTP status and convert the body to bytes. Loading resets/starts the emulator and invokes `onLaunch`; saving creates a case-insensitive collision-free disk name, writes the ROM and refreshes the disk.
+The bridge resolves URL paths against the configured base and document URI. Catalog JSON fetches run concurrently and receive shallow root-shape validation. ROM fetches check HTTP status, convert the body to bytes, and verify it against the bundled Merkle manifest. Loading resets/starts the emulator and invokes `onLaunch`; saving creates a case-insensitive collision-free disk name and stores full game metadata. Restoration requires a CHIP-8 catalogue entry with a trusted manifest record, then replaces the named disk file and refreshes the listing.
 
 ## Function/component pages
 
@@ -17,6 +17,7 @@ The bridge resolves URL paths against the configured base and document URI. Cata
 - [`assetUrl`](./functions/asseturl.md)
 - [`fetchRom`](./functions/fetchrom.md)
 - [`createDiskFilename`](./functions/creatediskfilename.md)
+- [`restoreGame`](./functions/restoregame.md)
 
 ## Dependencies and exact paths
 

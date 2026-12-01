@@ -4,21 +4,21 @@
 
 ## Essence
 
-Clears and redraws the memory canvas, coloring each byte cell and marking the program counter, index register and selected address.
+Redraws changed memory cells and markers, with periodic full redraws, while retaining the current program counter, index register and selected address.
 
 ## Contract
 
 - **Input:** No arguments.
 - **Output:** Returns the value described by the source branches.
-- **Side effects:** Draws to canvas.
+- **Side effects:** Draws to canvas and updates the memory snapshot and render-state cache.
 
 ## Deep explanation
 
-Clears and redraws the memory canvas, coloring each byte cell and marking the program counter, index register and selected address. Control is gated by `!this.context || !this.imageData`, `!memory`. The concrete calls in this body are `getMemoryView()`, `save()`, `setTransform()`, `fillRect()`, `restore()`.
+The method compares a 4096-byte snapshot with the live memory view. Changed addresses are repainted, marker cells are refreshed when PC/I/selection changes, and a full 64×64 redraw occurs after 30 frames or when pan, zoom, or canvas dimensions change. **Snapshot** is the retained copy used to detect changes; **dirty cell** is a location needing repaint.
 
 ## Potential weak points
 
-Drawing visits every cell in the fixed 64×64 map each call; there is no dirty-cell or viewport culling.
+The map scans the memory snapshot to detect changes, so comparison cost remains proportional to 4096 bytes even when only a few cells are repainted.
 
 ## Glossary
 

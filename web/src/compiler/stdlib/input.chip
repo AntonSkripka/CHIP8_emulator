@@ -1,0 +1,9 @@
+import keypad;
+
+pub fn bool is_pressed(key: u4) {
+    return keypad.is_pressed(key);
+}
+
+pub fn u4 wait_for_key() {
+    return keypad.wait_for_key();
+}

@@ -1,18 +1,18 @@
 # `vfs_init`
 
-**Function essence:** Validates the image header or formats the disk.
+**Function essence:** Validates the disk format, migrates supported older images, and formats only a blank image.
 
-Signature: `EMSCRIPTEN_KEEPALIVE void vfs_init()`
+Signature: `EMSCRIPTEN_KEEPALIVE int vfs_init()`
 
 ## Input / Output / Side-effects
 
 - **Input:** No parameters; reads and may reformat the shared disk image.
-- **Output:** Returns no value; formats when selected header/layout checks fail, otherwise recounts free clusters.
-- **Side-effects:** Code path and state changes: Maps pointers, compares magic and layout metadata with expected values; invalid metadata triggers format_disk, otherwise free clusters are recounted.
+- **Output:** `0` for current v3, `1` for successful migration, `2` for a blank image formatted as v3, `-1` for unsupported/corrupt data or migration failure.
+- **Side-effects:** Maps disk pointers, validates version/layout, performs migration when supported, and recounts free clusters for valid v3 images.
 
 ## Detailed explanation
 
-Maps pointers, compares magic and layout metadata with expected values; invalid metadata triggers format_disk, otherwise free clusters are recounted.
+Recognizes current v3, migrates v2 or legacy images, and formats only an all-zero disk. Nonblank unknown/damaged images are rejected to avoid destroying data.
 
 ## Terminology
 
@@ -22,4 +22,4 @@ Maps pointers, compares magic and layout metadata with expected values; invalid 
 
 ## Potential weak points
 
-Validation checks selected header fields, not every directory or chain invariant.
+Migration validates file names, duplicate entries and cluster chains; ordinary v3 initialization recounts free clusters but does not eagerly checksum every file payload.

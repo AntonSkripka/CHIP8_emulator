@@ -1,18 +1,18 @@
 # `updateTimers`
 
 ## Essence
-Advances the CHIP-8 timers through the Wasm core.
+Advances the CHIP-8 timers through the Wasm core, using a bulk export when available.
 
 ## Contract
-- **Input:** None.
+- **Input:** Number of timer ticks; defaults to one.
 - **Output:** None.
 - **Side effects:** Calls `module._update_timers()`.
 
 ## Internals
-Calls the module's `_update_timers()` export once per invocation.
+For positive tick counts, calls `_update_timers_many(ticks)` when present; otherwise invokes `_update_timers()` once per tick.
 
 ## Potential weak points
-The method neither checks that `_update_timers` exists nor catches an exception from it.
+Fallback execution assumes `_update_timers` exists; exceptions from module exports propagate.
 
 ## Glossary
 - **Timer:** a machine value updated over time, commonly used for CHIP-8 delays.

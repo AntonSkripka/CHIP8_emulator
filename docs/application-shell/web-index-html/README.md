@@ -6,7 +6,7 @@ Static accessible DOM shell, menus, screen containers and emulator/store control
 
 ## Detailed flow
 
-The document is a static screen host, not a module with runtime functions. It links the theme and global styles, provides boot/home/settings/about/emulator/shop sections, and exposes the IDs consumed by the shell and managers. The emulator screen contains display and memory canvases, debug/stack panels, source editor and status, virtual-disk list, and accessible file drop/input controls. The final module script loads the terminal shell.
+The document is a static screen host, not a module with runtime functions. It links the theme and global styles, provides boot/home/settings/about/emulator/shop sections, and exposes the IDs consumed by the shell and managers. The settings screen contains separate radio groups for the four UI palettes and for GIF preview colors (`theme` or `original`). The GIF group is labelled for assistive technology and provides arrow-key and numeric shortcuts through the terminal shell. The emulator screen contains display and memory canvases, debug/stack panels, source editor and status, virtual-disk list, and accessible file drop/input controls. The final module script loads the terminal shell.
 
 ## Function/component pages
 

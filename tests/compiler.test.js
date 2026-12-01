@@ -36,6 +36,148 @@ test('compiles functions, local variables, calls, and conditional returns', () =
         .every(({ line, column }) => Number.isInteger(line) && Number.isInteger(column)));
 });
 
+test('supports bool parameters, results, locals, and assignments', () => {
+    const result = compile(`
+        fn bool negate(value: bool) {
+            return !value;
+        }
+
+        fn u8 main() {
+            bool enabled = negate(false);
+            enabled = enabled && (true == !false);
+            if (enabled) { return 1; }
+            return 0;
+        }
+    `);
+
+    assert.match(result.assembly, /CALL __FN_0/);
+    assert.match(result.assembly, /STX 1/);
+    assert.doesNotThrow(() => compile(`
+        fn u8 main() {
+            string value = "text";
+            return 0;
+        }
+    `));
+    assert.throws(() => compile(`
+        fn u8 main() {
+            string value = "text";
+            return value[0];
+        }
+    `), (error) => error.code === 'LANG009');
+    assert.throws(() => compile(String.raw`
+        fn u8 main() {
+            string value = "\xFF";
+            return 0;
+        }
+    `), (error) => error.code === 'LANG001');
+});
+
+test('compiles bounded thin pointers to array elements through function parameters', () => {
+    const result = compile(`
+        data u16 values[3] = [10, 20, 30];
+
+        fn u16 read_word(pointer: *u16) {
+            return *pointer;
+        }
+
+        fn u16 write_word(mut pointer: *u16, value: u16) {
+            *pointer = value;
+            return *pointer;
+        }
+
+        fn u8 main() {
+            u16 index = 2;
+            if (read_word(&values[index]) != 30) { return 1; }
+            write_word(&values[0], 42);
+            return 0;
+        }
+    `);
+
+    assert.match(result.assembly, /LDI -4/);
+    assert.match(result.assembly, /LD \[I\], V0/);
+    assert.match(result.assembly, /TRAP 9/);
+});
+
+test('enforces pointer permissions, provenance, and non-overlapping mutable borrows', () => {
+    const disjoint = `
+        data u8 values[2] = [1, 2];
+        fn update(mut first: *u8, second: *u8) {
+            *first = *second;
+            return;
+        }
+        fn u8 main() {
+            update(&values[0], &values[1]);
+            return values[0];
+        }
+    `;
+    assert.doesNotThrow(() => compile(disjoint));
+    assert.doesNotThrow(() => compile(`
+        data u8 values[1] = [1];
+        fn bool equal(first: *u8, second: *u8) {
+            return *first == *second;
+        }
+        fn u8 main() {
+            if (equal(&values[0], &values[0])) { return 0; }
+            return 1;
+        }
+    `));
+
+    const aliased = disjoint.replace('&values[1]', '&values[0]');
+    assert.throws(() => compile(aliased), (error) => error.code === 'LANG002');
+    assert.throws(() => compile(`
+        data u8 values[2] = [1, 2];
+        fn inspect(mut pointer: *u8, item: *u8) {
+            *pointer = *item;
+            return;
+        }
+        fn u8 main() {
+            u16 index = 1;
+            inspect(&values[index], &values[0]);
+            return 0;
+        }
+    `), (error) => error.code === 'LANG002');
+    assert.throws(() => compile(`
+        data u8 values[2] = [1, 2];
+        fn update(mut pointer: *u8, items: u8[]) {
+            *pointer = 3;
+            return;
+        }
+        fn u8 main() {
+            update(&values[0], values);
+            return 0;
+        }
+    `), (error) => error.code === 'LANG002');
+
+    assert.throws(() => compile(`
+        data u8 values[1] = [1];
+        fn write(pointer: *u8) {
+            *pointer = 2;
+            return;
+        }
+        fn u8 main() {
+            write(&values[0]);
+            return 0;
+        }
+    `), (error) => error.code === 'LANG002');
+
+    assert.throws(() => compile(`
+        rodata u8 values[1] = [1];
+        fn write(mut pointer: *u8) {
+            *pointer = 2;
+            return;
+        }
+        fn u8 main() {
+            write(&values[0]);
+            return 0;
+        }
+    `), (error) => error.code === 'LANG002');
+
+    assert.throws(() => compile(`
+        fn *u8 invalid() { return 0; }
+        fn u8 main() { return 0; }
+    `), (error) => error.code === 'LANG001');
+});
+
 test('supports loop code generation and lexical variable shadowing', () => {
     const result = compile(`
         fn u8 main() {
@@ -223,11 +365,58 @@ test('compiles numeric formats, unary operators, arithmetic, and comparisons', (
         }
     `);
 
-    for (const instruction of ['MUL V0, V1', 'SUB V1, V0', 'DIV V1, V0', 'REM V1, V0',
-        'SUBN V1, V0', 'SE V1, V0', 'SNE V1, V0']) {
+    for (const instruction of ['NUM MUL u8', 'NUM SUB u8', 'NUM DIV u8', 'NUM REM u8',
+        'NUM LE u8', 'NUM GE u8', 'NUM EQ u8', 'NUM NE u8']) {
         assert.ok(result.assembly.includes(instruction), `expected generated instruction: ${instruction}`);
     }
     assert.ok(result.rom.length > 0);
+});
+
+test('compiles u16 values, array lengths, and wide array indexes', () => {
+    const result = compile(`
+        bss u8 values[300];
+
+        fn u16 identity(value: u16) {
+            return value;
+        }
+
+        fn u16 length(items: u8[]) {
+            return len(items);
+        }
+
+        fn u8 main() {
+            u16 size = length(values);
+            u16 index = identity(256);
+            values[index] = 42;
+            if (size == 300 && index == 256 && values[index] == 42) {
+                return 1;
+            } else {
+                return 0;
+            }
+        }
+    `);
+
+    assert.match(result.assembly, /ADD I, V4/);
+    assert.match(result.assembly, /LD V1, V0/);
+    assert.ok(result.rom.length > 0);
+});
+
+test('rejects invalid numeric ranges, mixed types, and invalid len arguments', () => {
+    const sources = [
+        ['fn u8 main() { u4 value = 16; return 0; }', 'LANG002'],
+        ['fn u8 main() { i8 value = 128; return 0; }', 'LANG002'],
+        ['fn u8 main() { u8 value = 1; i8 other = 2; return value + other; }', 'LANG002'],
+        ['fn u8 main() { bool value = true; return value as u8; }', 'LANG002'],
+        ['fn u8 main() { return len(1); }', 'LANG002'],
+        ['fn u16[] invalid() { return 0; } fn u8 main() { return 0; }', 'LANG001'],
+        ['fn u16 invalid() { return; } fn u8 main() { return 0; }', 'LANG002'],
+        ['fn u8 main() { return 65536; }', 'LANG002']
+    ];
+
+    for (const [source, code] of sources) {
+        assert.throws(() => compile(source), (error) =>
+            error instanceof LanguageError && error.code === code);
+    }
 });
 
 test('compiles one-byte character literals in expressions and static data', () => {
@@ -389,23 +578,31 @@ test('lowers checked VFS library calls and reserves a private request block', ()
         import disk;
         data u8 filename[8] = ['t', 'e', 's', 't', '.', 'b', 'i', 'n'];
         rodata u8 contents[2] = [4, 5];
+        rodata u8 metadata[2] = [6, 7];
         bss u8 output[2];
         bss u8 size[4];
+        bss u8 metadata_size[4];
+        bss u8 metadata_output[2];
+        bss u8 metadata_read[4];
 
         fn u8 main() {
             u8 status = disk.file_size(filename, size);
             status = disk.read_file(filename, output, size);
             status = disk.write_file(filename, contents);
             status = disk.delete_file(filename);
+            status = disk.metadata_size(filename, metadata_size);
+            status = disk.read_metadata(filename, metadata_output, metadata_read);
+            status = disk.write_metadata(filename, metadata);
+            status = disk.delete_metadata(filename);
             return status;
         }
     `);
 
-    for (const operation of [1, 2, 3, 4]) {
+    for (const operation of [1, 2, 3, 4, 5, 6, 7, 8]) {
         assert.match(result.assembly, new RegExp(`SYS ${operation}\\b`));
     }
     assert.match(result.assembly, /__VFS_REQUEST:/);
-    assert.equal(result.bss.size, 2 + 4 + 11);
+    assert.equal(result.bss.size, 2 + 4 + 4 + 2 + 4 + 11);
 });
 
 test('validates VFS array lengths and requires the built-in disk namespace', () => {

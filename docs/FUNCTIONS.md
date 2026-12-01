@@ -12,8 +12,9 @@ functions, including hook ordering and effects on the UI lifecycle.
 At module scope, the file gets references to screens and menu entries,
 creates `ThemeManager` and `AnimatedBackground`, registers delegated `click`
 and `keydown` handlers, and starts the boot animation. The click handler looks
-for the nearest element with `data-action` or `data-theme-option`, so handlers
-do not need to be attached to each UI element individually.
+for the nearest element with `data-action`, `data-theme-option`, or
+`data-gif-color-mode`, so handlers do not need to be attached to each UI
+element individually.
 
 - **`animateBoot()`** updates the ten-block boot indicator using
   `setInterval`, synchronizes `aria-valuenow` and the status message, and,
@@ -27,9 +28,10 @@ do not need to be attached to each UI element individually.
   arrow keys cycle the selection, Enter launches the selected item, and a
   digit selects the item with that number. It prevents normal page scrolling
   while handling menu navigation.
-- **`handleSettingsKey(event)`** similarly moves selection between themes;
-  Enter applies the current selection, digits 1–4 select and apply a theme
-  immediately, and Escape returns home.
+- **`handleSettingsKey(event)`** uses up/down for UI themes and left/right for
+  GIF preview colors. Enter applies both pending choices; digits 1–4 select
+  and apply a UI theme, 5/6 immediately apply theme-filtered/original GIF
+  colors, and Escape returns home.
 - **`handleAction(action)`** routes an action identifier to a screen,
   settings, help, catalog, or user/developer emulator mode.
 - **`openEmulator(mode)`** writes the mode to `data-mode`, updates the
@@ -47,9 +49,18 @@ do not need to be attached to each UI element individually.
 - **`selectThemeOption(index)`** ignores invalid indexes, changes the selected
   theme, redraws the options, and moves focus to the selected option.
 - **`applySelectedTheme()`** makes the selected theme active, applies and
-  saves it through `ThemeManager`, then updates the indicator.
+  saves it through `ThemeManager`, then updates the theme and GIF option
+  indicators.
 - **`updateThemeOptions()`** synchronizes `aria-checked` and CSS classes for
   each theme option; a text cursor indicates the focused selection.
+- **`initGifColorMode()`** restores the saved `theme` or `original` GIF mode
+  from local storage; invalid or unavailable values leave `theme` selected.
+- **`selectGifColorMode(index)`** validates the option index, updates the
+  pending choice, refreshes radio state, and focuses the selected option.
+- **`applyGifColorMode()`** activates the selected mode, writes its value to
+  the root `data-gif-color-mode` attribute and saves it in local storage.
+- **`updateGifColorOptions()`** synchronizes `aria-checked`, active/selected
+  classes and cursor glyphs for the GIF mode radio buttons.
 - **`updateMenuSelection()`** updates the main-menu selection and cursor, then
   focuses the active option.
 - **`focusMenuOption()`** moves DOM focus to the active menu option if it
@@ -372,9 +383,12 @@ expected animation, ignoring animations on child elements.
   ROM.
 - **`reset()`** initializes the core again, restores default speed, resets
   stack UI, and clears the display.
-- **`runAsm(source)`** compiles source first, and resets the machine and loads
-  segments only after successful compilation. On error the previous program
-  is not erased; the error is returned for the UI and written to the logger.
+- **`runAsm(source, options)`** defaults to the `chip8-dev` profile for assembly
+  loaded from the IDE, enabling project extension instructions. Pass
+  `{ profile: 'chip8' }` to select the base profile. It compiles and validates
+  segments before resetting; an early error leaves the current program intact,
+  is returned to the UI, and is written to the logger. Ordinary ROM loading
+  uses a separate path.
 
 ### `web/src/core/display.js`
 

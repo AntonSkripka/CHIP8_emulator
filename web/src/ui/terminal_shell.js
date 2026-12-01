@@ -232,7 +232,16 @@ async function openEmulator(mode) {
 async function initializeEmulator() {
     if (emulatorStarted) return emulatorApplication;
     if (!emulatorStartPromise) {
-        emulatorStartPromise = startApplication({ documentRef, windowRef })
+        emulatorStartPromise = startApplication({
+            documentRef,
+            windowRef,
+            onRestoreFromStore: (filename, slug) => {
+                if (!emulatorApplication) {
+                    throw new Error('The emulator is not ready to restore a game.');
+                }
+                return getGameStoreBridge(emulatorApplication).restoreGame(filename, slug);
+            }
+        })
             .then((application) => {
                 if (!application) throw new Error('The emulator interface is not available.');
                 emulatorApplication = application;
@@ -263,18 +272,7 @@ async function openGameStore() {
     }
     documentRef.getElementById('game-store-status').textContent = 'EMULATOR SERVICES READY.';
 
-    gameStoreBridge ??= new EmulatorBridge({
-        disk: application.disk,
-        emulator: application.emulator,
-        refreshDisk: application.refreshDisk,
-        fetchRef: windowRef.fetch.bind(windowRef),
-        baseUrl: `${import.meta.env.BASE_URL}roms/`,
-        onLaunch: () => {
-            documentRef.getElementById('emulator-title').textContent = 'USER MODE';
-            documentRef.getElementById('emulator-status').textContent = 'GAME LOADED FROM STORE.';
-            showScreen('emulator');
-        }
-    });
+    getGameStoreBridge(application);
 
     if (!gameStoreMounted) {
         gameStoreMounted = true;
@@ -290,6 +288,22 @@ async function openGameStore() {
                 console.error('Could not load the game store:', error);
             });
     }
+}
+
+function getGameStoreBridge(application) {
+    gameStoreBridge ??= new EmulatorBridge({
+        disk: application.disk,
+        emulator: application.emulator,
+        refreshDisk: application.refreshDisk,
+        fetchRef: windowRef.fetch.bind(windowRef),
+        baseUrl: `${import.meta.env.BASE_URL}roms/`,
+        onLaunch: () => {
+            documentRef.getElementById('emulator-title').textContent = 'USER MODE';
+            documentRef.getElementById('emulator-status').textContent = 'GAME LOADED FROM STORE.';
+            showScreen('emulator');
+        }
+    });
+    return gameStoreBridge;
 }
 
 function selectThemeOption(index) {

@@ -8,6 +8,7 @@ static int spd = 0;
 static int frame_pointer = 0;
 static uint8_t* remote_v_regs = NULL;
 static StackFault stack_fault = STACK_FAULT_NONE;
+static uint32_t stack_version = 0;
 
 EMSCRIPTEN_KEEPALIVE
 void init_stack_interface(uint8_t* ptr)
@@ -16,6 +17,7 @@ void init_stack_interface(uint8_t* ptr)
     spd = 0;
     frame_pointer = 0;
     stack_fault = STACK_FAULT_NONE;
+    stack_version++;
     for (int i = 0; i < DATA_STACK_CAPACITY; ++i) stack[i] = 0;
 }
 
@@ -27,6 +29,7 @@ void stack_push(uint8_t reg_index)
     }
     if (spd < DATA_STACK_CAPACITY) {
         stack[spd++] = remote_v_regs[reg_index];
+        stack_version++;
     } else {
         stack_fault = STACK_FAULT_OVERFLOW;
     }
@@ -40,6 +43,7 @@ void stack_pop(uint8_t reg_index)
     }
     if (spd > 0) {
         remote_v_regs[reg_index] = stack[--spd];
+        stack_version++;
     } else {
         stack_fault = STACK_FAULT_UNDERFLOW;
     }
@@ -54,6 +58,7 @@ void stack_pusha() {
         for (int i = 0; i < 16; i++) {
             stack[spd++] = remote_v_regs[i];
         }
+        stack_version++;
     } else {
         stack_fault = STACK_FAULT_OVERFLOW;
     }
@@ -69,6 +74,7 @@ void stack_popa()
         for (int i = 16; i > 0; i--) {
             remote_v_regs[i - 1] = stack[--spd];
         }
+        stack_version++;
     } else {
         stack_fault = STACK_FAULT_UNDERFLOW;
     }
@@ -103,12 +109,25 @@ void stack_clear() {
     for (int i = 0; i < DATA_STACK_CAPACITY; ++i) stack[i] = 0;
     spd = 0;
     frame_pointer = 0;
+    stack_version++;
 }
 
 EMSCRIPTEN_KEEPALIVE
 int get_spd(void)
 {
     return spd;
+}
+
+EMSCRIPTEN_KEEPALIVE
+uint8_t* get_stack_ptr(void)
+{
+    return stack;
+}
+
+EMSCRIPTEN_KEEPALIVE
+uint32_t get_stack_version(void)
+{
+    return stack_version;
 }
 
 EMSCRIPTEN_KEEPALIVE
@@ -146,6 +165,7 @@ void stack_enter(void)
     frame_pointer = spd;
     stack[spd] = 0;
     spd++;
+    stack_version++;
 }
 
 EMSCRIPTEN_KEEPALIVE
@@ -169,6 +189,7 @@ void stack_leave(void)
 
     spd = frame_pointer - 2;
     frame_pointer = previous_frame;
+    stack_version++;
 }
 
 EMSCRIPTEN_KEEPALIVE
@@ -185,6 +206,7 @@ void stack_adjust(uint8_t amount)
 
     memset(stack + spd, 0, amount);
     spd += amount;
+    if (amount > 0) stack_version++;
 }
 
 EMSCRIPTEN_KEEPALIVE
@@ -201,6 +223,7 @@ void stack_drop(uint8_t amount)
 
     spd -= amount;
     memset(stack + spd, 0, amount);
+    if (amount > 0) stack_version++;
 }
 
 static int resolve_frame_address(int8_t offset)
@@ -254,5 +277,8 @@ void stack_store_frame(int8_t offset)
         return;
     }
     const int address = resolve_frame_address(offset);
-    if (address >= 0) stack[address] = remote_v_regs[0];
+    if (address >= 0) {
+        stack[address] = remote_v_regs[0];
+        stack_version++;
+    }
 }

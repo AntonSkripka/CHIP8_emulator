@@ -1,0 +1,32 @@
+pub fn u16 byte_len(value: string) {
+    return len(value);
+}
+
+pub fn bool equals(left: string, right: string) {
+    if (len(left) != len(right)) {
+        return false;
+    }
+
+    u16 index = 0;
+    while (index < len(left)) {
+        if (left[index] != right[index]) {
+            return false;
+        }
+        index = index + 1;
+    }
+    return true;
+}
+
+pub fn bool copy_to(value: string, mut output: u8[]) {
+    u16 required = len(value);
+    if (len(output) < required) {
+        return false;
+    }
+
+    u16 index = 0;
+    while (index < required) {
+        output[index] = value[index];
+        index = index + 1;
+    }
+    return true;
+}

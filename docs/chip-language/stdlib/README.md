@@ -2,11 +2,11 @@
 
 ## Purpose
 
-Describes the built-in `disk` module and its four VFS operations and array parameter constraints.
+Describes compiler-lowered built-ins for `disk`, `screen`, `keypad`, and `timers`.
 
 ## Workflow
 
-`arrayParameter` builds the common parameter descriptor. `createBuiltinModules` returns a new map containing the `disk` module and its operation IDs, result-parameter indices, types, and size constraints. `isBuiltinModule` recognizes the built-in module name used by the loader.
+`createBuiltinModules` builds signatures for file payload/metadata operations, screen clearing/drawing, key queries, and timer reads/writes. The compiler lowers calls to development-profile instructions or checked VFS request blocks. `arrayParameter` builds shared array descriptors, and `isBuiltinModule` recognizes modules that do not need filesystem loading.
 
 ## Function and method pages
 

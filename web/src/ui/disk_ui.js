@@ -9,6 +9,7 @@ export class DiskUiManager {
         showAlert,
         onLoadSource,
         onRunRom,
+        onRestoreFromStore,
         logger = console
     }) {
         this.disk = disk;
@@ -20,11 +21,14 @@ export class DiskUiManager {
         this.showAlert = showAlert;
         this.onLoadSource = onLoadSource;
         this.onRunRom = onRunRom;
+        this.onRestoreFromStore = onRestoreFromStore;
         this.logger = logger;
+        this.refreshVersion = 0;
     }
 
-    refresh() {
+    async refresh() {
         if (!this.fileListElement) return;
+        const refreshVersion = ++this.refreshVersion;
 
         const space = this.disk.getDiskSpaceInfo();
         if (this.diskHeaderElement) {
@@ -42,13 +46,20 @@ export class DiskUiManager {
             return;
         }
 
+        const integrityChecks = [];
         files.forEach(file => {
             const li = this.document.createElement('li');
             li.className = 'file-item';
 
+            const infoDiv = this.document.createElement('div');
+            infoDiv.className = 'file-info';
             const infoSpan = this.document.createElement('span');
-            infoSpan.className = 'file-info';
             infoSpan.textContent = `${file.name} [${file.size} bytes]`;
+            const integritySpan = this.document.createElement('span');
+            integritySpan.className = 'file-integrity';
+            integritySpan.textContent = 'CHECKING...';
+            infoDiv.appendChild(infoSpan);
+            infoDiv.appendChild(integritySpan);
 
             const actionsDiv = this.document.createElement('div');
             actionsDiv.className = 'file-actions';
@@ -56,7 +67,32 @@ export class DiskUiManager {
             const runBtn = this.document.createElement('button');
             runBtn.className = 'run-file-btn';
             runBtn.textContent = 'RUN';
+            runBtn.disabled = true;
             runBtn.addEventListener('click', () => this.handleFileAction(file.name));
+
+            const restoreBtn = this.document.createElement('button');
+            restoreBtn.className = 'restore-file-btn';
+            restoreBtn.textContent = 'RESTORE FROM STORE';
+            restoreBtn.hidden = true;
+            restoreBtn.addEventListener('click', async () => {
+                if (!file.integrity?.slug || !this.onRestoreFromStore ||
+                    !this.confirmDelete(
+                        `Replace ${file.name} with the verified React-store ROM?`
+                    )) {
+                    return;
+                }
+                restoreBtn.disabled = true;
+                restoreBtn.textContent = 'RESTORING...';
+                try {
+                    await this.onRestoreFromStore(file.name, file.integrity.slug);
+                    await this.refresh();
+                } catch (error) {
+                    this.logger.error(`Could not restore ${file.name} from the game store:`, error);
+                    this.showAlert(error.message || `Could not restore ${file.name} from the game store.`);
+                    restoreBtn.disabled = false;
+                    restoreBtn.textContent = 'RESTORE FROM STORE';
+                }
+            });
 
             const deleteBtn = this.document.createElement('button');
             deleteBtn.className = 'delete-file-btn';
@@ -73,17 +109,61 @@ export class DiskUiManager {
             });
 
             actionsDiv.appendChild(runBtn);
+            actionsDiv.appendChild(restoreBtn);
             actionsDiv.appendChild(deleteBtn);
             
-            li.appendChild(infoSpan);
+            li.appendChild(infoDiv);
             li.appendChild(actionsDiv);
             
             this.fileListElement.appendChild(li);
+
+            integrityChecks.push(this.disk.verifyFileIntegrity(file.name, file.catalogId)
+                .then((integrity) => {
+                    if (refreshVersion !== this.refreshVersion) return;
+                    file.integrity = integrity;
+                    integritySpan.textContent = integrity.status === 'valid'
+                        ? 'VERIFIED'
+                        : integrity.status === 'corrupt'
+                            ? this.formatCorruptStatus(integrity)
+                            : 'NOT A STORE ROM';
+                    li.className = integrity.status === 'corrupt'
+                        ? 'file-item is-corrupt'
+                        : 'file-item';
+                    runBtn.disabled = integrity.status === 'corrupt';
+                    restoreBtn.hidden = integrity.status !== 'corrupt' ||
+                        !integrity.slug || !this.onRestoreFromStore;
+                })
+                .catch((error) => {
+                    if (refreshVersion !== this.refreshVersion) return;
+                    integritySpan.textContent = 'CHECK FAILED';
+                    runBtn.disabled = true;
+                    this.logger.error(`Could not verify ${file.name}:`, error);
+                }));
         });
+        await Promise.all(integrityChecks);
+    }
+
+    formatCorruptStatus(integrity) {
+        const chunks = integrity.corruptedChunks ?? [];
+        return chunks.length > 0
+            ? `CORRUPTED (BLOCKS ${chunks.map((index) => index + 1).join(', ')})`
+            : 'CORRUPTED';
     }
 
     handleFileAction(filename) {
-        const romBytes = this.disk.readFile(filename);
+        let diskFile;
+        try {
+            diskFile = typeof this.disk.readFileWithMetadata === 'function'
+                ? this.disk.readFileWithMetadata(filename)
+                : { bytes: this.disk.readFile(filename), metadata: null };
+        } catch (error) {
+            if (error?.code === 'DISK_INTEGRITY_ERROR') {
+                this.showAlert(`The file ${filename} is corrupted. Restore it from the game store.`);
+                return;
+            }
+            throw error;
+        }
+        const romBytes = diskFile?.bytes;
         if (!romBytes || romBytes.length === 0) {
             this.showAlert('Could not read the file from the disk.');
             return;
@@ -97,7 +177,7 @@ export class DiskUiManager {
                 this.logger.log(`[VFS UI] Source file ${filename} loaded into the editor.`);
             }
         } else {
-            this.onRunRom(romBytes, filename);
+            this.onRunRom(romBytes, filename, diskFile.metadata);
             this.logger.log(`[VFS UI] Binary file ${filename} started successfully.`);
         }
     }

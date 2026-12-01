@@ -4,21 +4,21 @@
 
 ## Essence
 
-Commits the pending theme through ThemeManager and refreshes the option states.
+Applies the selected interface palette and synchronizes both settings groups.
 
 ## Contract
 
 - **Input:** No arguments.
 - **Output:** No explicit return value (`undefined`).
-- **Side effects:** Changes disk, emulator or theme state. Mutates the instance or shell's retained state.
+- **Side effects:** Updates the active theme index, calls `ThemeManager.setTheme()` (which updates the root theme and persists it), and refreshes theme and GIF option states.
 
 ## Deep explanation
 
-Commits the pending theme through ThemeManager and refreshes the option states. The concrete calls in this body are `setTheme()`, `updateThemeOptions()`.
+Copies `selectedThemeIndex` into `activeThemeIndex`, applies the corresponding name through `themeManager.setTheme()`, then calls `updateThemeOptions()` and `updateGifColorOptions()`. Updating the GIF controls here keeps both radio groups' active/focused indicators synchronized; it does not change or persist the GIF color mode.
 
 ## Potential weak points
 
-The selected index is trusted to remain valid between selection and apply; the theme manager will throw if the resolved theme name is invalid.
+The function assumes the selected index still maps to an entry in `THEMES`. GIF color mode is not applied here; callers that want to commit both pending settings must also call `applyGifColorMode()`.
 
 ## Glossary
 

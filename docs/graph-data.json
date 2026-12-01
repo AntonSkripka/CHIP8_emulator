@@ -3245,6 +3245,480 @@
       "label": "CHIP-8 Emulator function reference",
       "group": "reference",
       "file": "docs/FUNCTIONS.md"
+    },
+    {
+      "id": "function-application-shell-web-src-ui-terminal-shell-js-functions-initgifcolormode",
+      "label": "`initGifColorMode`",
+      "group": "function",
+      "file": "docs/application-shell/web-src-ui-terminal-shell-js/functions/initgifcolormode.md"
+    },
+    {
+      "id": "function-application-shell-web-src-ui-terminal-shell-js-functions-selectgifcolormode",
+      "label": "`selectGifColorMode`",
+      "group": "function",
+      "file": "docs/application-shell/web-src-ui-terminal-shell-js/functions/selectgifcolormode.md"
+    },
+    {
+      "id": "function-application-shell-web-src-ui-terminal-shell-js-functions-applygifcolormode",
+      "label": "`applyGifColorMode`",
+      "group": "function",
+      "file": "docs/application-shell/web-src-ui-terminal-shell-js/functions/applygifcolormode.md"
+    },
+    {
+      "id": "function-application-shell-web-src-ui-terminal-shell-js-functions-updategifcoloroptions",
+      "label": "`updateGifColorOptions`",
+      "group": "function",
+      "file": "docs/application-shell/web-src-ui-terminal-shell-js/functions/updategifcoloroptions.md"
+    },
+    {
+      "id": "file-chip-language-types",
+      "label": "`web/src/compiler/types.js`",
+      "group": "file",
+      "file": "docs/chip-language/types/README.md"
+    },
+    {
+      "id": "file-chip-language-numeric-types",
+      "label": "`web/src/numeric_types.js`",
+      "group": "file",
+      "file": "docs/chip-language/numeric-types/README.md"
+    },
+    {
+      "id": "file-chip-language-bundled-standard-library",
+      "label": "`web/src/compiler/bundled_standard_library.js`",
+      "group": "file",
+      "file": "docs/chip-language/bundled-standard-library/README.md"
+    },
+    {
+      "id": "file-chip-language-stdlib-source",
+      "label": "Bundled CHIP Language standard library",
+      "group": "file",
+      "file": "docs/chip-language/stdlib-source/README.md"
+    },
+    {
+      "id": "file-math-numeric-alu-c",
+      "label": "`src/numeric_alu.c` — Source file",
+      "group": "file",
+      "file": "docs/math/numeric-alu-c/README.md"
+    },
+    {
+      "id": "file-math-numeric-alu-h",
+      "label": "`src/numeric_alu.h` — Source file",
+      "group": "file",
+      "file": "docs/math/numeric-alu-h/README.md"
+    },
+    {
+      "id": "file-browser-storage-rom-integrity",
+      "label": "`web/src/storage/rom_integrity.js`",
+      "group": "file",
+      "file": "docs/browser-storage/rom-integrity/README.md"
+    },
+    {
+      "id": "file-catalogue-data-rom-integrity-manifest",
+      "label": "`web/src/storage/rom_integrity_manifest.json`",
+      "group": "file",
+      "file": "docs/catalogue-data/rom-integrity-manifest/README.md"
+    },
+    {
+      "id": "file-tests-disk-test-js",
+      "label": "`tests/disk.test.js`",
+      "group": "file",
+      "file": "docs/tests/disk-test-js/README.md"
+    },
+    {
+      "id": "file-tests-memory-map-test-js",
+      "label": "`tests/memory-map.test.js`",
+      "group": "file",
+      "file": "docs/tests/memory-map-test-js/README.md"
+    },
+    {
+      "id": "function-chip-language-types-functions-pointertype",
+      "label": "`pointerType`",
+      "group": "function",
+      "file": "docs/chip-language/types/pointertype.md"
+    },
+    {
+      "id": "function-chip-language-types-functions-ispointertype",
+      "label": "`isPointerType`",
+      "group": "function",
+      "file": "docs/chip-language/types/ispointertype.md"
+    },
+    {
+      "id": "function-chip-language-types-functions-pointerpointeetype",
+      "label": "`pointerPointeeType`",
+      "group": "function",
+      "file": "docs/chip-language/types/pointerpointeetype.md"
+    },
+    {
+      "id": "function-chip-language-types-functions-isscalartype",
+      "label": "`isScalarType`",
+      "group": "function",
+      "file": "docs/chip-language/types/isscalartype.md"
+    },
+    {
+      "id": "function-chip-language-types-functions-isvaluetype",
+      "label": "`isValueType`",
+      "group": "function",
+      "file": "docs/chip-language/types/isvaluetype.md"
+    },
+    {
+      "id": "function-chip-language-types-functions-valuetypewidth",
+      "label": "`valueTypeWidth`",
+      "group": "function",
+      "file": "docs/chip-language/types/valuetypewidth.md"
+    },
+    {
+      "id": "function-chip-language-numeric-types-functions-isnumerictype",
+      "label": "`isNumericType`",
+      "group": "function",
+      "file": "docs/chip-language/numeric-types/isnumerictype.md"
+    },
+    {
+      "id": "function-chip-language-numeric-types-functions-numerictype",
+      "label": "`numericType`",
+      "group": "function",
+      "file": "docs/chip-language/numeric-types/numerictype.md"
+    },
+    {
+      "id": "function-chip-language-numeric-types-functions-numericrawvalue",
+      "label": "`numericRawValue`",
+      "group": "function",
+      "file": "docs/chip-language/numeric-types/numericrawvalue.md"
+    },
+    {
+      "id": "function-chip-language-numeric-types-functions-numericvaluefits",
+      "label": "`numericValueFits`",
+      "group": "function",
+      "file": "docs/chip-language/numeric-types/numericvaluefits.md"
+    },
+    {
+      "id": "function-chip-language-numeric-types-functions-encodenumericbytes",
+      "label": "`encodeNumericBytes`",
+      "group": "function",
+      "file": "docs/chip-language/numeric-types/encodenumericbytes.md"
+    },
+    {
+      "id": "function-chip-language-bundled-standard-library-functions-loadbundledstandardlibrary",
+      "label": "`loadBundledStandardLibrary`",
+      "group": "function",
+      "file": "docs/chip-language/bundled-standard-library/loadbundledstandardlibrary.md"
+    },
+    {
+      "id": "function-browser-storage-rom-integrity-functions-verifyrommerkle",
+      "label": "`verifyRomMerkle`",
+      "group": "function",
+      "file": "docs/browser-storage/rom-integrity/verifyrommerkle.md"
+    },
+    {
+      "id": "function-math-numeric-alu-c-functions-chip8-numeric-alu",
+      "label": "`chip8_numeric_alu`",
+      "group": "function",
+      "file": "docs/math/numeric-alu-c/chip8-numeric-alu.md"
+    },
+    {
+      "id": "function-math-numeric-alu-c-functions-chip8-numeric-cast",
+      "label": "`chip8_numeric_cast`",
+      "group": "function",
+      "file": "docs/math/numeric-alu-c/chip8-numeric-cast.md"
+    },
+    {
+      "id": "function-virtual-filesystem-fat-c-functions-fat-crc32",
+      "label": "`fat_crc32`",
+      "group": "function",
+      "file": "docs/virtual-filesystem/fat-c/fat-crc32.md"
+    },
+    {
+      "id": "function-virtual-filesystem-fat-c-functions-fat-update-entry-checksum",
+      "label": "`fat_update_entry_checksum`",
+      "group": "function",
+      "file": "docs/virtual-filesystem/fat-c/fat-update-entry-checksum.md"
+    },
+    {
+      "id": "function-virtual-filesystem-fat-c-functions-fat-verify-entry-checksum",
+      "label": "`fat_verify_entry_checksum`",
+      "group": "function",
+      "file": "docs/virtual-filesystem/fat-c/fat-verify-entry-checksum.md"
+    },
+    {
+      "id": "function-virtual-filesystem-fat-c-functions-fat-migrate-legacy-disk",
+      "label": "`fat_migrate_legacy_disk`",
+      "group": "function",
+      "file": "docs/virtual-filesystem/fat-c/fat-migrate-legacy-disk.md"
+    },
+    {
+      "id": "function-virtual-filesystem-fat-c-functions-fat-migrate-v2-disk",
+      "label": "`fat_migrate_v2_disk`",
+      "group": "function",
+      "file": "docs/virtual-filesystem/fat-c/fat-migrate-v2-disk.md"
+    },
+    {
+      "id": "function-virtual-filesystem-fat-c-functions-fat-get-entry-catalog-id",
+      "label": "`fat_get_entry_catalog_id`",
+      "group": "function",
+      "file": "docs/virtual-filesystem/fat-c/fat-get-entry-catalog-id.md"
+    },
+    {
+      "id": "function-virtual-filesystem-vfs-c-functions-vfs-write-with-metadata",
+      "label": "`vfs_write_with_metadata`",
+      "group": "function",
+      "file": "docs/virtual-filesystem/vfs-c/vfs-write-with-metadata.md"
+    },
+    {
+      "id": "function-virtual-filesystem-vfs-c-functions-vfs-get-metadata-size",
+      "label": "`vfs_get_metadata_size`",
+      "group": "function",
+      "file": "docs/virtual-filesystem/vfs-c/vfs-get-metadata-size.md"
+    },
+    {
+      "id": "function-virtual-filesystem-vfs-c-functions-vfs-read-metadata",
+      "label": "`vfs_read_metadata`",
+      "group": "function",
+      "file": "docs/virtual-filesystem/vfs-c/vfs-read-metadata.md"
+    },
+    {
+      "id": "function-virtual-filesystem-vfs-c-functions-vfs-write-metadata",
+      "label": "`vfs_write_metadata`",
+      "group": "function",
+      "file": "docs/virtual-filesystem/vfs-c/vfs-write-metadata.md"
+    },
+    {
+      "id": "function-virtual-filesystem-vfs-c-functions-vfs-delete-metadata",
+      "label": "`vfs_delete_metadata`",
+      "group": "function",
+      "file": "docs/virtual-filesystem/vfs-c/vfs-delete-metadata.md"
+    },
+    {
+      "id": "function-virtual-filesystem-vfs-c-functions-vfs-set-catalog-id",
+      "label": "`vfs_set_catalog_id`",
+      "group": "function",
+      "file": "docs/virtual-filesystem/vfs-c/vfs-set-catalog-id.md"
+    },
+    {
+      "id": "function-game-store-web-src-shop-services-emulator-bridge-js-functions-restoregame",
+      "label": "`restoreGame`",
+      "group": "function",
+      "file": "docs/game-store/web-src-shop-services-emulator-bridge-js/functions/restoregame.md"
+    },
+    {
+      "id": "function-game-store-web-src-shop-components-gamedetails-gamedetails-jsx-functions-showmedia",
+      "label": "`showMedia`",
+      "group": "function",
+      "file": "docs/game-store/web-src-shop-components-gamedetails-gamedetails-jsx/functions/showmedia.md"
+    },
+    {
+      "id": "function-chip8-runtime-chip8-c-functions-run-steps",
+      "label": "`run_steps`",
+      "group": "function",
+      "file": "docs/chip8-runtime/chip8-c/run-steps.md"
+    },
+    {
+      "id": "function-chip8-runtime-chip8-c-functions-get-fault-pc",
+      "label": "`get_fault_pc`",
+      "group": "function",
+      "file": "docs/chip8-runtime/chip8-c/get-fault-pc.md"
+    },
+    {
+      "id": "function-chip8-runtime-chip8-c-functions-get-sound-timer",
+      "label": "`get_sound_timer`",
+      "group": "function",
+      "file": "docs/chip8-runtime/chip8-c/get-sound-timer.md"
+    },
+    {
+      "id": "function-wasm-emulator-emulator-core-functions-runsteps",
+      "label": "`Chip8Core.runSteps`",
+      "group": "function",
+      "file": "docs/wasm-emulator/emulator-core/runSteps.md"
+    },
+    {
+      "id": "function-wasm-emulator-emulator-core-functions-getfaultpc",
+      "label": "`Chip8Core.getFaultPC`",
+      "group": "function",
+      "file": "docs/wasm-emulator/emulator-core/getFaultPC.md"
+    },
+    {
+      "id": "function-chip-language-stdlib-source-functions-graphics-clear",
+      "label": "`clear`",
+      "group": "function",
+      "file": "docs/chip-language/stdlib-source/functions/clear.md"
+    },
+    {
+      "id": "function-chip-language-stdlib-source-functions-graphics-draw-sprite",
+      "label": "`draw_sprite`",
+      "group": "function",
+      "file": "docs/chip-language/stdlib-source/functions/draw_sprite.md"
+    },
+    {
+      "id": "function-chip-language-stdlib-source-functions-graphics-draw-hex-digit",
+      "label": "`draw_hex_digit`",
+      "group": "function",
+      "file": "docs/chip-language/stdlib-source/functions/draw_hex_digit.md"
+    },
+    {
+      "id": "function-chip-language-stdlib-source-functions-graphics-draw-hex-byte",
+      "label": "`draw_hex_byte`",
+      "group": "function",
+      "file": "docs/chip-language/stdlib-source/functions/draw_hex_byte.md"
+    },
+    {
+      "id": "function-chip-language-stdlib-source-functions-input-is-pressed",
+      "label": "`is_pressed`",
+      "group": "function",
+      "file": "docs/chip-language/stdlib-source/functions/is_pressed.md"
+    },
+    {
+      "id": "function-chip-language-stdlib-source-functions-input-wait-for-key",
+      "label": "`wait_for_key`",
+      "group": "function",
+      "file": "docs/chip-language/stdlib-source/functions/wait_for_key.md"
+    },
+    {
+      "id": "function-chip-language-stdlib-source-functions-timer-get-delay",
+      "label": "`get_delay`",
+      "group": "function",
+      "file": "docs/chip-language/stdlib-source/functions/get_delay.md"
+    },
+    {
+      "id": "function-chip-language-stdlib-source-functions-timer-set-delay",
+      "label": "`set_delay`",
+      "group": "function",
+      "file": "docs/chip-language/stdlib-source/functions/set_delay.md"
+    },
+    {
+      "id": "function-chip-language-stdlib-source-functions-timer-set-sound",
+      "label": "`set_sound`",
+      "group": "function",
+      "file": "docs/chip-language/stdlib-source/functions/set_sound.md"
+    },
+    {
+      "id": "function-chip-language-stdlib-source-functions-timer-wait",
+      "label": "`wait`",
+      "group": "function",
+      "file": "docs/chip-language/stdlib-source/functions/wait.md"
+    },
+    {
+      "id": "function-chip-language-stdlib-source-functions-string-byte-len",
+      "label": "`byte_len`",
+      "group": "function",
+      "file": "docs/chip-language/stdlib-source/functions/byte_len.md"
+    },
+    {
+      "id": "function-chip-language-stdlib-source-functions-string-equals",
+      "label": "`equals`",
+      "group": "function",
+      "file": "docs/chip-language/stdlib-source/functions/equals.md"
+    },
+    {
+      "id": "function-chip-language-stdlib-source-functions-string-copy-to",
+      "label": "`copy_to`",
+      "group": "function",
+      "file": "docs/chip-language/stdlib-source/functions/copy_to.md"
+    },
+    {
+      "id": "function-browser-storage-virtual-disk-functions-writefile",
+      "label": "`VirtualDisk.writeFile`",
+      "group": "function",
+      "file": "docs/browser-storage/virtual-disk/functions/writefile.md"
+    },
+    {
+      "id": "function-browser-storage-virtual-disk-functions-readfilewithmetadata",
+      "label": "`VirtualDisk.readFileWithMetadata`",
+      "group": "function",
+      "file": "docs/browser-storage/virtual-disk/functions/readfilewithmetadata.md"
+    },
+    {
+      "id": "function-browser-storage-virtual-disk-functions-verifyfileintegrity",
+      "label": "`VirtualDisk.verifyFileIntegrity`",
+      "group": "function",
+      "file": "docs/browser-storage/virtual-disk/functions/verifyfileintegrity.md"
+    },
+    {
+      "id": "function-browser-storage-virtual-disk-functions-getcatalogslug",
+      "label": "`VirtualDisk.getCatalogSlug`",
+      "group": "function",
+      "file": "docs/browser-storage/virtual-disk/functions/getcatalogslug.md"
+    },
+    {
+      "id": "function-game-store-web-src-shop-components-gamedetails-gamedetails-styled-jsx-functions-mediacarousel",
+      "label": "`MediaCarousel`",
+      "group": "function",
+      "file": "docs/game-store/web-src-shop-components-gamedetails-gamedetails-styled-jsx/functions/mediacarousel.md"
+    },
+    {
+      "id": "function-game-store-web-src-shop-components-gamedetails-gamedetails-styled-jsx-functions-mediaframe",
+      "label": "`MediaFrame`",
+      "group": "function",
+      "file": "docs/game-store/web-src-shop-components-gamedetails-gamedetails-styled-jsx/functions/mediaframe.md"
+    },
+    {
+      "id": "function-game-store-web-src-shop-components-gamedetails-gamedetails-styled-jsx-functions-mediaimage",
+      "label": "`MediaImage`",
+      "group": "function",
+      "file": "docs/game-store/web-src-shop-components-gamedetails-gamedetails-styled-jsx/functions/mediaimage.md"
+    },
+    {
+      "id": "function-game-store-web-src-shop-components-gamedetails-gamedetails-styled-jsx-functions-medianavbutton",
+      "label": "`MediaNavButton`",
+      "group": "function",
+      "file": "docs/game-store/web-src-shop-components-gamedetails-gamedetails-styled-jsx/functions/medianavbutton.md"
+    },
+    {
+      "id": "function-game-store-web-src-shop-components-gamedetails-gamedetails-styled-jsx-functions-mediacontrols",
+      "label": "`MediaControls`",
+      "group": "function",
+      "file": "docs/game-store/web-src-shop-components-gamedetails-gamedetails-styled-jsx/functions/mediacontrols.md"
+    },
+    {
+      "id": "function-game-store-web-src-shop-components-gamedetails-gamedetails-styled-jsx-functions-mediacounter",
+      "label": "`MediaCounter`",
+      "group": "function",
+      "file": "docs/game-store/web-src-shop-components-gamedetails-gamedetails-styled-jsx/functions/mediacounter.md"
+    },
+    {
+      "id": "function-game-store-web-src-shop-components-gamedetails-gamedetails-styled-jsx-functions-mediaindicators",
+      "label": "`MediaIndicators`",
+      "group": "function",
+      "file": "docs/game-store/web-src-shop-components-gamedetails-gamedetails-styled-jsx/functions/mediaindicators.md"
+    },
+    {
+      "id": "function-game-store-web-src-shop-components-gamedetails-gamedetails-styled-jsx-functions-mediaindicator",
+      "label": "`MediaIndicator`",
+      "group": "function",
+      "file": "docs/game-store/web-src-shop-components-gamedetails-gamedetails-styled-jsx/functions/mediaindicator.md"
+    },
+    {
+      "id": "function-developer-ui-web-src-ui-disk-ui-js-functions-formatcorruptstatus",
+      "label": "`formatCorruptStatus`",
+      "group": "function",
+      "file": "docs/developer-ui/web-src-ui-disk-ui-js/functions/formatcorruptstatus.md"
+    },
+    {
+      "id": "function-developer-ui-web-src-ui-memory-map-view-js-functions-drawcell",
+      "label": "`drawCell`",
+      "group": "function",
+      "file": "docs/developer-ui/web-src-ui-memory-map-view-js/functions/drawcell.md"
+    },
+    {
+      "id": "function-developer-ui-web-src-ui-memory-map-view-js-functions-redrawmarkercells",
+      "label": "`redrawMarkerCells`",
+      "group": "function",
+      "file": "docs/developer-ui/web-src-ui-memory-map-view-js/functions/redrawmarkercells.md"
+    },
+    {
+      "id": "function-browser-storage-rom-integrity-functions-tohex",
+      "label": "`toHex`",
+      "group": "function",
+      "file": "docs/browser-storage/rom-integrity/tohex.md"
+    },
+    {
+      "id": "function-browser-storage-rom-integrity-functions-digest",
+      "label": "`digest`",
+      "group": "function",
+      "file": "docs/browser-storage/rom-integrity/digest.md"
+    },
+    {
+      "id": "function-wasm-emulator-chip8-emulator-runstepswithfallback",
+      "label": "`runStepsWithFallback`",
+      "group": "function",
+      "file": "docs/wasm-emulator/chip8-emulator/runStepsWithFallback.md"
     }
   ],
   "links": [
@@ -10287,6 +10761,461 @@
       "source": "chapter-wasm-emulator",
       "target": "file-wasm-emulator-load-wasm-module",
       "type": "references"
+    },
+    {
+      "source": "file-application-shell-web-src-ui-terminal-shell-js",
+      "target": "function-application-shell-web-src-ui-terminal-shell-js-functions-initgifcolormode",
+      "type": "contains"
+    },
+    {
+      "source": "file-application-shell-web-src-ui-terminal-shell-js",
+      "target": "function-application-shell-web-src-ui-terminal-shell-js-functions-initgifcolormode",
+      "type": "references"
+    },
+    {
+      "source": "function-application-shell-web-src-ui-terminal-shell-js-functions-initgifcolormode",
+      "target": "file-application-shell-web-src-ui-terminal-shell-js",
+      "type": "references"
+    },
+    {
+      "source": "function-application-shell-web-src-ui-terminal-shell-js-functions-initgifcolormode",
+      "target": "chapter-application-shell",
+      "type": "references"
+    },
+    {
+      "source": "file-application-shell-web-src-ui-terminal-shell-js",
+      "target": "function-application-shell-web-src-ui-terminal-shell-js-functions-selectgifcolormode",
+      "type": "contains"
+    },
+    {
+      "source": "file-application-shell-web-src-ui-terminal-shell-js",
+      "target": "function-application-shell-web-src-ui-terminal-shell-js-functions-selectgifcolormode",
+      "type": "references"
+    },
+    {
+      "source": "function-application-shell-web-src-ui-terminal-shell-js-functions-selectgifcolormode",
+      "target": "file-application-shell-web-src-ui-terminal-shell-js",
+      "type": "references"
+    },
+    {
+      "source": "function-application-shell-web-src-ui-terminal-shell-js-functions-selectgifcolormode",
+      "target": "chapter-application-shell",
+      "type": "references"
+    },
+    {
+      "source": "file-application-shell-web-src-ui-terminal-shell-js",
+      "target": "function-application-shell-web-src-ui-terminal-shell-js-functions-applygifcolormode",
+      "type": "contains"
+    },
+    {
+      "source": "file-application-shell-web-src-ui-terminal-shell-js",
+      "target": "function-application-shell-web-src-ui-terminal-shell-js-functions-applygifcolormode",
+      "type": "references"
+    },
+    {
+      "source": "function-application-shell-web-src-ui-terminal-shell-js-functions-applygifcolormode",
+      "target": "file-application-shell-web-src-ui-terminal-shell-js",
+      "type": "references"
+    },
+    {
+      "source": "function-application-shell-web-src-ui-terminal-shell-js-functions-applygifcolormode",
+      "target": "chapter-application-shell",
+      "type": "references"
+    },
+    {
+      "source": "file-application-shell-web-src-ui-terminal-shell-js",
+      "target": "function-application-shell-web-src-ui-terminal-shell-js-functions-updategifcoloroptions",
+      "type": "contains"
+    },
+    {
+      "source": "file-application-shell-web-src-ui-terminal-shell-js",
+      "target": "function-application-shell-web-src-ui-terminal-shell-js-functions-updategifcoloroptions",
+      "type": "references"
+    },
+    {
+      "source": "function-application-shell-web-src-ui-terminal-shell-js-functions-updategifcoloroptions",
+      "target": "file-application-shell-web-src-ui-terminal-shell-js",
+      "type": "references"
+    },
+    {
+      "source": "function-application-shell-web-src-ui-terminal-shell-js-functions-updategifcoloroptions",
+      "target": "chapter-application-shell",
+      "type": "references"
+    },
+    {
+      "source": "chapter-chip-language",
+      "target": "file-chip-language-types",
+      "type": "contains"
+    },
+    {
+      "source": "chapter-chip-language",
+      "target": "file-chip-language-numeric-types",
+      "type": "contains"
+    },
+    {
+      "source": "chapter-chip-language",
+      "target": "file-chip-language-bundled-standard-library",
+      "type": "contains"
+    },
+    {
+      "source": "chapter-chip-language",
+      "target": "file-chip-language-stdlib-source",
+      "type": "contains"
+    },
+    {
+      "source": "chapter-math",
+      "target": "file-math-numeric-alu-c",
+      "type": "contains"
+    },
+    {
+      "source": "chapter-math",
+      "target": "file-math-numeric-alu-h",
+      "type": "contains"
+    },
+    {
+      "source": "chapter-browser-storage",
+      "target": "file-browser-storage-rom-integrity",
+      "type": "contains"
+    },
+    {
+      "source": "chapter-catalogue-data",
+      "target": "file-catalogue-data-rom-integrity-manifest",
+      "type": "contains"
+    },
+    {
+      "source": "chapter-tests",
+      "target": "file-tests-disk-test-js",
+      "type": "contains"
+    },
+    {
+      "source": "chapter-tests",
+      "target": "file-tests-memory-map-test-js",
+      "type": "contains"
+    },
+    {
+      "source": "file-chip-language-types",
+      "target": "function-chip-language-types-functions-pointertype",
+      "type": "contains"
+    },
+    {
+      "source": "file-chip-language-types",
+      "target": "function-chip-language-types-functions-ispointertype",
+      "type": "contains"
+    },
+    {
+      "source": "file-chip-language-types",
+      "target": "function-chip-language-types-functions-pointerpointeetype",
+      "type": "contains"
+    },
+    {
+      "source": "file-chip-language-types",
+      "target": "function-chip-language-types-functions-isscalartype",
+      "type": "contains"
+    },
+    {
+      "source": "file-chip-language-types",
+      "target": "function-chip-language-types-functions-isvaluetype",
+      "type": "contains"
+    },
+    {
+      "source": "file-chip-language-types",
+      "target": "function-chip-language-types-functions-valuetypewidth",
+      "type": "contains"
+    },
+    {
+      "source": "file-chip-language-numeric-types",
+      "target": "function-chip-language-numeric-types-functions-isnumerictype",
+      "type": "contains"
+    },
+    {
+      "source": "file-chip-language-numeric-types",
+      "target": "function-chip-language-numeric-types-functions-numerictype",
+      "type": "contains"
+    },
+    {
+      "source": "file-chip-language-numeric-types",
+      "target": "function-chip-language-numeric-types-functions-numericrawvalue",
+      "type": "contains"
+    },
+    {
+      "source": "file-chip-language-numeric-types",
+      "target": "function-chip-language-numeric-types-functions-numericvaluefits",
+      "type": "contains"
+    },
+    {
+      "source": "file-chip-language-numeric-types",
+      "target": "function-chip-language-numeric-types-functions-encodenumericbytes",
+      "type": "contains"
+    },
+    {
+      "source": "file-chip-language-bundled-standard-library",
+      "target": "function-chip-language-bundled-standard-library-functions-loadbundledstandardlibrary",
+      "type": "contains"
+    },
+    {
+      "source": "file-browser-storage-rom-integrity",
+      "target": "function-browser-storage-rom-integrity-functions-verifyrommerkle",
+      "type": "contains"
+    },
+    {
+      "source": "file-math-numeric-alu-c",
+      "target": "function-math-numeric-alu-c-functions-chip8-numeric-alu",
+      "type": "contains"
+    },
+    {
+      "source": "file-math-numeric-alu-c",
+      "target": "function-math-numeric-alu-c-functions-chip8-numeric-cast",
+      "type": "contains"
+    },
+    {
+      "source": "file-virtual-filesystem-fat-c",
+      "target": "function-virtual-filesystem-fat-c-functions-fat-crc32",
+      "type": "contains"
+    },
+    {
+      "source": "file-virtual-filesystem-fat-c",
+      "target": "function-virtual-filesystem-fat-c-functions-fat-update-entry-checksum",
+      "type": "contains"
+    },
+    {
+      "source": "file-virtual-filesystem-fat-c",
+      "target": "function-virtual-filesystem-fat-c-functions-fat-verify-entry-checksum",
+      "type": "contains"
+    },
+    {
+      "source": "file-virtual-filesystem-fat-c",
+      "target": "function-virtual-filesystem-fat-c-functions-fat-migrate-legacy-disk",
+      "type": "contains"
+    },
+    {
+      "source": "file-virtual-filesystem-fat-c",
+      "target": "function-virtual-filesystem-fat-c-functions-fat-migrate-v2-disk",
+      "type": "contains"
+    },
+    {
+      "source": "file-virtual-filesystem-fat-c",
+      "target": "function-virtual-filesystem-fat-c-functions-fat-get-entry-catalog-id",
+      "type": "contains"
+    },
+    {
+      "source": "file-virtual-filesystem-vfs-c",
+      "target": "function-virtual-filesystem-vfs-c-functions-vfs-write-with-metadata",
+      "type": "contains"
+    },
+    {
+      "source": "file-virtual-filesystem-vfs-c",
+      "target": "function-virtual-filesystem-vfs-c-functions-vfs-get-metadata-size",
+      "type": "contains"
+    },
+    {
+      "source": "file-virtual-filesystem-vfs-c",
+      "target": "function-virtual-filesystem-vfs-c-functions-vfs-read-metadata",
+      "type": "contains"
+    },
+    {
+      "source": "file-virtual-filesystem-vfs-c",
+      "target": "function-virtual-filesystem-vfs-c-functions-vfs-write-metadata",
+      "type": "contains"
+    },
+    {
+      "source": "file-virtual-filesystem-vfs-c",
+      "target": "function-virtual-filesystem-vfs-c-functions-vfs-delete-metadata",
+      "type": "contains"
+    },
+    {
+      "source": "file-virtual-filesystem-vfs-c",
+      "target": "function-virtual-filesystem-vfs-c-functions-vfs-set-catalog-id",
+      "type": "contains"
+    },
+    {
+      "source": "file-game-store-web-src-shop-services-emulator-bridge-js",
+      "target": "function-game-store-web-src-shop-services-emulator-bridge-js-functions-restoregame",
+      "type": "contains"
+    },
+    {
+      "source": "file-game-store-web-src-shop-components-gamedetails-gamedetails-jsx",
+      "target": "function-game-store-web-src-shop-components-gamedetails-gamedetails-jsx-functions-showmedia",
+      "type": "contains"
+    },
+    {
+      "source": "file-chip8-runtime-chip8-c",
+      "target": "function-chip8-runtime-chip8-c-functions-run-steps",
+      "type": "contains"
+    },
+    {
+      "source": "file-chip8-runtime-chip8-c",
+      "target": "function-chip8-runtime-chip8-c-functions-get-fault-pc",
+      "type": "contains"
+    },
+    {
+      "source": "file-chip8-runtime-chip8-c",
+      "target": "function-chip8-runtime-chip8-c-functions-get-sound-timer",
+      "type": "contains"
+    },
+    {
+      "source": "file-wasm-emulator-emulator-core",
+      "target": "function-wasm-emulator-emulator-core-functions-runsteps",
+      "type": "contains"
+    },
+    {
+      "source": "file-wasm-emulator-emulator-core",
+      "target": "function-wasm-emulator-emulator-core-functions-getfaultpc",
+      "type": "contains"
+    },
+    {
+      "source": "file-chip-language-stdlib-source",
+      "target": "function-chip-language-stdlib-source-functions-graphics-clear",
+      "type": "contains"
+    },
+    {
+      "source": "file-chip-language-stdlib-source",
+      "target": "function-chip-language-stdlib-source-functions-graphics-draw-sprite",
+      "type": "contains"
+    },
+    {
+      "source": "file-chip-language-stdlib-source",
+      "target": "function-chip-language-stdlib-source-functions-graphics-draw-hex-digit",
+      "type": "contains"
+    },
+    {
+      "source": "file-chip-language-stdlib-source",
+      "target": "function-chip-language-stdlib-source-functions-graphics-draw-hex-byte",
+      "type": "contains"
+    },
+    {
+      "source": "file-chip-language-stdlib-source",
+      "target": "function-chip-language-stdlib-source-functions-input-is-pressed",
+      "type": "contains"
+    },
+    {
+      "source": "file-chip-language-stdlib-source",
+      "target": "function-chip-language-stdlib-source-functions-input-wait-for-key",
+      "type": "contains"
+    },
+    {
+      "source": "file-chip-language-stdlib-source",
+      "target": "function-chip-language-stdlib-source-functions-timer-get-delay",
+      "type": "contains"
+    },
+    {
+      "source": "file-chip-language-stdlib-source",
+      "target": "function-chip-language-stdlib-source-functions-timer-set-delay",
+      "type": "contains"
+    },
+    {
+      "source": "file-chip-language-stdlib-source",
+      "target": "function-chip-language-stdlib-source-functions-timer-set-sound",
+      "type": "contains"
+    },
+    {
+      "source": "file-chip-language-stdlib-source",
+      "target": "function-chip-language-stdlib-source-functions-timer-wait",
+      "type": "contains"
+    },
+    {
+      "source": "file-chip-language-stdlib-source",
+      "target": "function-chip-language-stdlib-source-functions-string-byte-len",
+      "type": "contains"
+    },
+    {
+      "source": "file-chip-language-stdlib-source",
+      "target": "function-chip-language-stdlib-source-functions-string-equals",
+      "type": "contains"
+    },
+    {
+      "source": "file-chip-language-stdlib-source",
+      "target": "function-chip-language-stdlib-source-functions-string-copy-to",
+      "type": "contains"
+    },
+    {
+      "source": "file-browser-storage-virtual-disk",
+      "target": "function-browser-storage-virtual-disk-functions-writefile",
+      "type": "contains"
+    },
+    {
+      "source": "file-browser-storage-virtual-disk",
+      "target": "function-browser-storage-virtual-disk-functions-readfilewithmetadata",
+      "type": "contains"
+    },
+    {
+      "source": "file-browser-storage-virtual-disk",
+      "target": "function-browser-storage-virtual-disk-functions-verifyfileintegrity",
+      "type": "contains"
+    },
+    {
+      "source": "file-browser-storage-virtual-disk",
+      "target": "function-browser-storage-virtual-disk-functions-getcatalogslug",
+      "type": "contains"
+    },
+    {
+      "source": "file-game-store-web-src-shop-components-gamedetails-gamedetails-styled-jsx",
+      "target": "function-game-store-web-src-shop-components-gamedetails-gamedetails-styled-jsx-functions-mediacarousel",
+      "type": "contains"
+    },
+    {
+      "source": "file-game-store-web-src-shop-components-gamedetails-gamedetails-styled-jsx",
+      "target": "function-game-store-web-src-shop-components-gamedetails-gamedetails-styled-jsx-functions-mediaframe",
+      "type": "contains"
+    },
+    {
+      "source": "file-game-store-web-src-shop-components-gamedetails-gamedetails-styled-jsx",
+      "target": "function-game-store-web-src-shop-components-gamedetails-gamedetails-styled-jsx-functions-mediaimage",
+      "type": "contains"
+    },
+    {
+      "source": "file-game-store-web-src-shop-components-gamedetails-gamedetails-styled-jsx",
+      "target": "function-game-store-web-src-shop-components-gamedetails-gamedetails-styled-jsx-functions-medianavbutton",
+      "type": "contains"
+    },
+    {
+      "source": "file-game-store-web-src-shop-components-gamedetails-gamedetails-styled-jsx",
+      "target": "function-game-store-web-src-shop-components-gamedetails-gamedetails-styled-jsx-functions-mediacontrols",
+      "type": "contains"
+    },
+    {
+      "source": "file-game-store-web-src-shop-components-gamedetails-gamedetails-styled-jsx",
+      "target": "function-game-store-web-src-shop-components-gamedetails-gamedetails-styled-jsx-functions-mediacounter",
+      "type": "contains"
+    },
+    {
+      "source": "file-game-store-web-src-shop-components-gamedetails-gamedetails-styled-jsx",
+      "target": "function-game-store-web-src-shop-components-gamedetails-gamedetails-styled-jsx-functions-mediaindicators",
+      "type": "contains"
+    },
+    {
+      "source": "file-game-store-web-src-shop-components-gamedetails-gamedetails-styled-jsx",
+      "target": "function-game-store-web-src-shop-components-gamedetails-gamedetails-styled-jsx-functions-mediaindicator",
+      "type": "contains"
+    },
+    {
+      "source": "file-developer-ui-web-src-ui-disk-ui-js",
+      "target": "function-developer-ui-web-src-ui-disk-ui-js-functions-formatcorruptstatus",
+      "type": "contains"
+    },
+    {
+      "source": "file-developer-ui-web-src-ui-memory-map-view-js",
+      "target": "function-developer-ui-web-src-ui-memory-map-view-js-functions-drawcell",
+      "type": "contains"
+    },
+    {
+      "source": "file-developer-ui-web-src-ui-memory-map-view-js",
+      "target": "function-developer-ui-web-src-ui-memory-map-view-js-functions-redrawmarkercells",
+      "type": "contains"
+    },
+    {
+      "source": "file-browser-storage-rom-integrity",
+      "target": "function-browser-storage-rom-integrity-functions-tohex",
+      "type": "contains"
+    },
+    {
+      "source": "file-browser-storage-rom-integrity",
+      "target": "function-browser-storage-rom-integrity-functions-digest",
+      "type": "contains"
+    },
+    {
+      "source": "file-wasm-emulator-chip8-emulator",
+      "target": "function-wasm-emulator-chip8-emulator-runstepswithfallback",
+      "type": "contains"
     }
   ]
 }

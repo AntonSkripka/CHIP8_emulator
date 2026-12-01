@@ -6,7 +6,7 @@ Emscripten compilation, site build, development, preview and cleanup targets.
 
 ## Detailed flow
 
-`wasm` creates the output directory and invokes `emcc` on the six C sources, exporting the emulator/VFS API and writing `web/public/wasm/chip8.js` (plus its `.wasm` companion). `build` depends on `wasm` and then runs `npm run build:site`; `deploy` aliases that build. `dev` also builds WASM before starting Vite. `preview` delegates to the npm preview script. `clean` removes generated WASM and `dist/`; it does not delete source files.
+`wasm` invokes `emcc` on the C sources including `numeric_alu.c`, exporting batch execution, fault/stack diagnostics, typed arithmetic, and VFS metadata/catalog APIs to `web/public/wasm/chip8.js` and its `.wasm` companion. `build` depends on `wasm` and then runs `npm run build:site`; `dev` builds WASM before starting Vite. Site scripts verify the ROM-integrity manifest before serving or bundling catalogue data. `preview` delegates to the npm preview script. `clean` removes generated WASM and `dist/`; it does not delete source files.
 
 ## Function/component pages
 

@@ -8,11 +8,13 @@ Coordinates the WebAssembly core, display, monitor, memory map, and scheduler to
 
 ## Operation
 
-Construction stores the injected collaborators and callbacks, chooses a default instruction rate, loads the built-in Pong ROM, and refreshes the stack UI. `start` schedules recurring frames. Each frame runs as many instructions as the configured rate allows, checks core faults and compiled-program exit, updates the stack UI, advances the 60 Hz timers, renders/debug-draws, and requests another frame. Loading methods configure the core and transfer ROM bytes or validated assembled segments. Language compilation uses the optional module resolver and associates generated code with source locations.
+Construction stores the injected collaborators and callbacks, chooses a default instruction rate, loads the built-in Pong ROM, and refreshes the stack UI. `start` schedules recurring frames. When supported, each frame submits a bounded batch to Wasm; execution stops on a runtime fault or compiled-program exit PC, and timer advancement is applied in bulk. Older modules use the single-step fallback. Loading methods configure the core and transfer ROM bytes or validated assembled segments. `runAsm` defaults to `chip8-dev` so IDE assembly can use extension instructions; pass `{ profile: 'chip8' }` for base CHIP-8. Ordinary ROM loading remains separate. Language compilation uses the optional module resolver and associates generated code with source locations.
 
 ## Methods
 
 See the individual method pages in this directory, including private-by-convention `findSourceLocation`.
+
+The batch-execution compatibility path is documented at [`runStepsWithFallback`](./runStepsWithFallback.md).
 
 ## Terms
 

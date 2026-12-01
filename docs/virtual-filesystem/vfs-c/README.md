@@ -6,6 +6,8 @@
 
 Provides filename-based file operations over FAT directory entries and cluster chains.
 
+File content and optional JSON metadata use separate cluster chains. VFS verifies directory-entry and payload/metadata CRCs when reading; ordinary `vfs_write` preserves attached metadata, while the metadata-aware operations can replace or remove it.
+
 ## Functions in this file
 
 - [`safe_copy_filename`](./safe-copy-filename.md)
@@ -16,6 +18,12 @@ Provides filename-based file operations over FAT directory entries and cluster c
 - [`vfs_write`](./vfs-write.md)
 - [`vfs_get_file_size`](./vfs-get-file-size.md)
 - [`vfs_read`](./vfs-read.md)
+- [`vfs_write_with_metadata`](./vfs-write-with-metadata.md)
+- [`vfs_get_metadata_size`](./vfs-get-metadata-size.md)
+- [`vfs_read_metadata`](./vfs-read-metadata.md)
+- [`vfs_write_metadata`](./vfs-write-metadata.md)
+- [`vfs_delete_metadata`](./vfs-delete-metadata.md)
+- [`vfs_set_catalog_id`](./vfs-set-catalog-id.md)
 
 ## Terminology
 

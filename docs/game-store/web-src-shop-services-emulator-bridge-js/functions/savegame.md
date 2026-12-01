@@ -1,24 +1,24 @@
 # `saveGame`
 
-**Source:** `web/src/shop/services/emulator_bridge.js` · **Declaration:** `saveGame(slug)`
+**Source:** `web/src/shop/services/emulator_bridge.js` · **Declaration:** `saveGame(slug, metadata = null)`
 
 ## Essence
 
-Fetches a ROM, finds a disk filename, writes it, refreshes the disk list and returns the chosen filename.
+Fetches and verifies a ROM, finds a disk filename, stores it with catalogue metadata, refreshes the disk list and returns the chosen filename.
 
 ## Contract
 
-- **Input:** `slug` from the source declaration.
+- **Input:** Catalogue slug and optional metadata object.
 - **Output:** A Promise resolving to the generated disk filename; fetch/write failures reject it.
 - **Side effects:** Changes disk, emulator or theme state. Performs asynchronous fetch/data loading.
 
 ## Deep explanation
 
-Fetches a ROM, finds a disk filename, writes it, refreshes the disk list and returns the chosen filename. Control is gated by `!this.disk.writeFile(filename, bytes)`. The concrete calls in this body are `fetchRom()`, `createDiskFilename()`, `writeFile()`, `Error()`, `refreshDisk()`. Return paths include `filename`.
+`fetchRom` validates the ROM against its integrity manifest. The method then generates a collision-free filename and writes both the bytes and JSON metadata, ensuring the slug is included. A failed disk write rejects instead of refreshing the listing.
 
 ## Potential weak points
 
-Only HTTP status is checked before accepting ROM bytes; content type, byte length and compatibility with the slug metadata are not independently validated.
+Disk metadata is JSON-serialized by the virtual-disk layer; non-serializable metadata causes the write to fail.
 
 ## Glossary
 

@@ -6,7 +6,7 @@ Coordinates the compiler pipeline and contains the code emitter, layout resolver
 
 ## Workflow
 
-`compile` composes front end, semantic analysis, code generation, layout, and assembly. `CodeEmitter` stores ordered records instead of immediately assigning addresses. `resolveLayout` walks those records, accounts for two-byte base instructions, four-byte extended instructions, data, and BSS, and builds symbol, section, and source-map information. Emission helpers lower each AST form to assembly and use synthetic labels for branches and checks. Array and VFS helpers encode safety checks and the request block.
+`compile` composes front end, semantic analysis, code generation, layout, and assembly. `CodeEmitter` stores ordered records instead of immediately assigning addresses. `resolveLayout` walks those records, accounts for two-byte base instructions, four-byte extended instructions, data, and BSS, and builds symbol, section, and source-map information. Emission helpers lower each AST form to assembly and use synthetic labels for branches and checks. Numeric lowering emits typed arithmetic/cast extensions; string, pointer, and array paths manage byte storage and references. Array and VFS helpers encode safety checks and request blocks.
 
 ## Function and method pages
 

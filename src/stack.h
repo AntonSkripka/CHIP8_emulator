@@ -24,6 +24,8 @@ void stack_clear(void);
 int get_spd(void);
 int get_fp(void);
 uint8_t get_stack_value(int index);
+uint8_t* get_stack_ptr(void);
+uint32_t get_stack_version(void);
 int get_stack_fault(void);
 void stack_enter(void);
 void stack_leave(void);

@@ -23,7 +23,7 @@ The prepared catalogue data is in `web/public/roms/`: `programs.json` and `autho
 ## Features
 
 * **WebAssembly CHIP-8 Core:** The CHIP-8 interpreter and supporting C modules are compiled to WebAssembly. Super-CHIP and XO-CHIP extensions are not supported.
-* **Virtual Disk:** A C-based FAT/VFS layer provides a 1 MB virtual disk with up to 64 files and filenames limited to 17 UTF-8 bytes. Its contents are saved in browser IndexedDB and can be managed through the disk interface.
+* **Virtual Disk:** A C-based FAT/VFS layer provides a 1 MB virtual disk with up to 64 files and filenames limited to 17 UTF-8 bytes. Game-store files retain their complete catalog metadata alongside the ROM, and existing disk images are migrated to the current format without discarding files.
 * **Developer Tools:** The browser interface includes a CHIP-8 assembler, a CHIP Language compiler MVP, register and stack monitors, and a memory map.
 * **ROM Loading:** Load `.ch8` ROM files using the file picker, drag and drop, or the virtual disk.
 * **React Game Store:** Browse the bundled catalogue, view game details and previews, run supported CHIP-8 games, or add supported games to the virtual disk. SCHIP/XO-CHIP games are listed but cannot be run or added to the disk.
@@ -45,6 +45,14 @@ npm run dev
 ```
 
 The dev script compiles the C sources into WebAssembly before starting the server.
+
+Convert a legacy 1 MB disk image to the current format with:
+
+```bash
+npm run migrate:disk -- path/to/legacy.img path/to/migrated.img
+```
+
+The browser also migrates legacy IndexedDB disk images automatically at startup.
 
 Run the assembler and emulator-core tests with:
 

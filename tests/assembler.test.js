@@ -43,6 +43,10 @@ test('encodes every supported instruction instead of silently emitting zero', ()
     assert.ok(encoded(source).every((opcode) => opcode !== 0));
 });
 
+test('encodes explicit source registers for shift instructions', () => {
+    assert.deepEqual(encoded('SHR V1, V1\nSHL V2, V3'), [0x8116, 0x823E]);
+});
+
 test('encodes chip8-dev frame instructions as two-word extensions', () => {
     assert.deepEqual(encoded(`
         ENTER
@@ -53,6 +57,9 @@ test('encodes chip8-dev frame instructions as two-word extensions', () => {
         STX 127
         LDI -4
         SYS 3
+        NUM ADD u32
+        NUM DIV i16
+        CAST i32 u4
     `), [
         0x5001, 0x0000,
         0x5001, 0x0100,
@@ -61,7 +68,10 @@ test('encodes chip8-dev frame instructions as two-word extensions', () => {
         0x5001, 0x0480,
         0x5001, 0x057F,
         0x5001, 0x07FC,
-        0x5001, 0x0803
+        0x5001, 0x0803,
+        0x5001, 0x0906,
+        0x5001, 0x091D,
+        0x5001, 0x0A38
     ]);
 
     assert.deepEqual(encoded('TRAP 9'), [0x5001, 0x0609]);

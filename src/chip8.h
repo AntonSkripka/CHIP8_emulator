@@ -26,7 +26,11 @@ typedef enum {
     CHIP8_VFS_OP_GET_SIZE = 1,
     CHIP8_VFS_OP_READ = 2,
     CHIP8_VFS_OP_WRITE = 3,
-    CHIP8_VFS_OP_DELETE = 4
+    CHIP8_VFS_OP_DELETE = 4,
+    CHIP8_VFS_OP_GET_METADATA_SIZE = 5,
+    CHIP8_VFS_OP_READ_METADATA = 6,
+    CHIP8_VFS_OP_WRITE_METADATA = 7,
+    CHIP8_VFS_OP_DELETE_METADATA = 8
 } Chip8VfsOperation;
 
 typedef enum {
@@ -37,7 +41,8 @@ typedef enum {
     CHIP8_VFS_STATUS_NO_SPACE = 4,
     CHIP8_VFS_STATUS_TOO_MANY_FILES = 5,
     CHIP8_VFS_STATUS_IO_ERROR = 6,
-    CHIP8_VFS_STATUS_UNSUPPORTED_OPERATION = 7
+    CHIP8_VFS_STATUS_UNSUPPORTED_OPERATION = 7,
+    CHIP8_VFS_STATUS_CORRUPT = 8
 } Chip8VfsStatus;
 
 #define CHIP8_VFS_REQUEST_SIZE 11
@@ -67,6 +72,9 @@ typedef struct {
 } Chip8;
 
 int get_execution_fault(void);
+uint8_t get_sound_timer(void);
+uint32_t run_steps(uint32_t max_steps, uint16_t exit_pc);
+uint16_t get_fault_pc(void);
 void set_chip8_dev_mode(bool enabled);
 int set_memory_readonly_range(uint16_t start, uint16_t size);
 

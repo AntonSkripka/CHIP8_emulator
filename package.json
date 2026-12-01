@@ -6,14 +6,19 @@
     "dev": "make dev",
     "build": "make build",
     "deploy": "make deploy",
-    "dev:server": "vite",
-    "build:site": "vite build",
-    "test": "node --test tests/assembler.test.js tests/compiler.test.js tests/emulator-runtime.test.js tests/source-files.test.js",
-    "test:runtime": "make wasm && node --test tests/runtime.test.js",
+    "dev:server": "node scripts/generate-rom-integrity.mjs --check && vite",
+    "build:site": "node scripts/generate-rom-integrity.mjs --check && vite build",
+    "test": "make wasm && node --test tests/assembler.test.js tests/compiler.test.js tests/disk.test.js tests/emulator-runtime.test.js tests/memory-map.test.js tests/source-files.test.js",
+    "test:runtime": "make wasm && node --test tests/runtime.test.js tests/disk.test.js",
+    "migrate:disk": "make wasm && node scripts/migrate-disk.mjs",
+    "integrity:generate": "node scripts/generate-rom-integrity.mjs",
+    "integrity:check": "node scripts/generate-rom-integrity.mjs --check",
+    "bench:runtime": "make wasm && node bench/runtime-performance.mjs",
     "preview": "vite preview"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^5.2.0",
+    "playwright": "^1.65.1",
     "vite": "^6.4.1"
   },
   "dependencies": {

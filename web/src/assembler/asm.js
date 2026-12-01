@@ -1,8 +1,18 @@
+import { numericType } from '../numeric_types.js';
+
 const DEFAULT_ORIGIN = 0x200;
 const MEMORY_SIZE = 0x1000;
 const LABEL_PATTERN = /^[A-Z_][A-Z0-9_]*$/;
-const EXTENDED_INSTRUCTIONS = new Set(['ENTER', 'LEAVE', 'ADJSP', 'DROP', 'LDX', 'STX', 'TRAP', 'LDI', 'SYS']);
+const EXTENDED_INSTRUCTIONS = new Set([
+    'ENTER', 'LEAVE', 'ADJSP', 'DROP', 'LDX', 'STX', 'TRAP', 'LDI', 'SYS', 'NUM', 'CAST'
+]);
 const CONDITIONAL_SKIPS = new Set(['SE', 'SNE', 'SKP', 'SKNP']);
+const NUMERIC_OPERATIONS = new Map([
+    ['ADD', 0], ['SUB', 1], ['MUL', 2], ['DIV', 3], ['REM', 4],
+    ['AND', 5], ['OR', 6], ['XOR', 7], ['SHL', 8], ['SHR', 9],
+    ['NEG', 10], ['NOT', 11], ['EQ', 12], ['NE', 13], ['LT', 14],
+    ['LE', 15], ['GT', 16], ['GE', 17]
+]);
 
 export class AssemblerError extends Error {
     constructor(message, line, sourceLine) {
@@ -94,6 +104,22 @@ function encodeExtendedInstruction(statement) {
         case 'SYS':
             expectArgumentCount(statement, args, 1);
             return [0x5001, 0x0800 | immediate(0, 0xFF, 'system call operation')];
+        case 'NUM': {
+            expectArgumentCount(statement, args, 2);
+            const operation = NUMERIC_OPERATIONS.get(args[0].toUpperCase());
+            const type = numericType(args[1].toLowerCase());
+            if (operation === undefined) fail(statement, `Unknown numeric operation "${args[0]}".`);
+            if (!type) fail(statement, `Unknown numeric type "${args[1]}".`);
+            return [0x5001, 0x0900 | (operation << 3) | type.code];
+        }
+        case 'CAST': {
+            expectArgumentCount(statement, args, 2);
+            const source = numericType(args[0].toLowerCase());
+            const target = numericType(args[1].toLowerCase());
+            if (!source) fail(statement, `Unknown numeric source type "${args[0]}".`);
+            if (!target) fail(statement, `Unknown numeric target type "${args[1]}".`);
+            return [0x5001, 0x0A00 | (source.code << 3) | target.code];
+        }
     }
 }
 
@@ -163,11 +189,12 @@ function encodeInstruction(statement, labels) {
             expectArgumentCount(statement, args, 2);
             return pair(0xF00F);
         case 'SHR':
-            expectArgumentCount(statement, args, 1);
-            return 0x8006 | (reg(0) << 8);
         case 'SHL':
-            expectArgumentCount(statement, args, 1);
-            return 0x800E | (reg(0) << 8);
+            if (args.length !== 1 && args.length !== 2) {
+                fail(statement, `${instruction} expects 1 or 2 arguments, got ${args.length}.`);
+            }
+            return (instruction === 'SHR' ? 0x8006 : 0x800E) |
+                (reg(0) << 8) | (args.length === 2 ? reg(1) << 4 : 0);
         case 'RND':
             expectArgumentCount(statement, args, 2);
             return 0xC000 | (reg(0) << 8) | byte(1);
@@ -345,7 +372,7 @@ export function highlightCode(text) {
         'CLS', 'RET', 'JP', 'CALL', 'SE', 'SNE', 'LD', 'ADD', 'OR', 'AND', 'XOR', 
         'SUB', 'SHR', 'SUBN', 'SHL', 'RND', 'DRW', 'PUSH', 'POP', 'SKP', 'SKNP', 'DB', 'ORG',
         'PUSHA', 'POPA', 'SIZESTACK', 'PEAK', 'CLEARSTACK', 'MUL', 'DIV', 'REM',
-        'ENTER', 'LEAVE', 'ADJSP', 'DROP', 'LDX', 'STX', 'LDI', 'TRAP', 'SYS'
+        'ENTER', 'LEAVE', 'ADJSP', 'DROP', 'LDX', 'STX', 'LDI', 'TRAP', 'SYS', 'NUM', 'CAST'
     ];
     const registers = [
         'V0', 'V1', 'V2', 'V3', 'V4', 'V5', 'V6', 'V7', 'V8', 'V9', 

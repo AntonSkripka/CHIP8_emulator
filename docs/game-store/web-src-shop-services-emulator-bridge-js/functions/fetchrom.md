@@ -4,21 +4,21 @@
 
 ## Essence
 
-Fetches the slug's `.ch8` URL, rejects HTTP failures and returns the response body as a Uint8Array.
+Fetches the slug's `.ch8` URL, rejects HTTP failures, and returns bytes only after trusted Merkle-manifest verification.
 
 ## Contract
 
 - **Input:** `slug` from the source declaration.
-- **Output:** A Promise resolving to a `Uint8Array` of the ROM response body; rejects for non-OK HTTP responses.
+- **Output:** A Promise resolving to a verified ROM `Uint8Array`; rejects for HTTP failure, missing manifest record, or integrity mismatch.
 - **Side effects:** Performs asynchronous fetch/data loading.
 
 ## Deep explanation
 
-Fetches the slug's `.ch8` URL, rejects HTTP failures and returns the response body as a Uint8Array. Control is gated by `!response.ok`. The concrete calls in this body are `fetch()`, `assetUrl()`, `encodeURIComponent()`, `Error()`, `Uint8Array()`. Return paths include `new Uint8Array(await response.arrayBuffer())`.
+Fetches the URL-encoded slug path, converts the response to bytes, retrieves the slug's manifest entry, and calls `verifyRomMerkle`. It throws rather than returning bytes when no trusted entry exists or the SHA-256 Merkle check fails.
 
 ## Potential weak points
 
-Only HTTP status is checked before accepting ROM bytes; content type, byte length and compatibility with the slug metadata are not independently validated.
+Integrity depends on the bundled manifest being current and trusted; the check does not validate game behavior or runtime compatibility.
 
 ## Glossary
 

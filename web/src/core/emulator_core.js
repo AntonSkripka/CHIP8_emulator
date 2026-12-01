@@ -1,3 +1,6 @@
+const RUN_STEPS_COUNT_MASK = 0x3FFFFFFF;
+export const RUN_STEPS_STATUS = Object.freeze({ LIMIT: 0, EXIT: 1, FAULT: 2 });
+
 export class Chip8Core {
     constructor(module, assemble) {
         this.module = module;
@@ -5,6 +8,14 @@ export class Chip8Core {
         this.vRegsPtr = null;
         this.displayPtr = null;
         this.memoryPtr = null;
+        this.heapBuffer = null;
+        this.displayPixelsView = null;
+        this.vRegsView = null;
+        this.memoryView = null;
+        this.dataStackPtr = null;
+        this.dataStackView = null;
+        this.lastRunStatus = RUN_STEPS_STATUS.LIMIT;
+        this.lastRunSteps = 0;
     }
 
     init() {
@@ -16,14 +27,32 @@ export class Chip8Core {
         if (typeof this.module._init_stack_interface === 'function') {
             this.module._init_stack_interface(this.vRegsPtr);
         }
+        this.dataStackPtr = typeof this.module._get_stack_ptr === 'function'
+            ? this.module._get_stack_ptr()
+            : null;
+        this.refreshHeapViews();
     }
 
     step() {
         this.module._step();
     }
 
-    updateTimers() {
-        this.module._update_timers();
+    runSteps(maxSteps, exitPc = 0xFFFF) {
+        if (typeof this.module._run_steps !== 'function') return null;
+
+        const result = this.module._run_steps(maxSteps, exitPc) >>> 0;
+        this.lastRunStatus = result >>> 30;
+        this.lastRunSteps = result & RUN_STEPS_COUNT_MASK;
+        return this.lastRunStatus;
+    }
+
+    updateTimers(ticks = 1) {
+        if (ticks <= 0) return;
+        if (typeof this.module._update_timers_many === 'function') {
+            this.module._update_timers_many(ticks);
+            return;
+        }
+        for (let tick = 0; tick < ticks; tick++) this.module._update_timers();
     }
 
     setQuirks({
@@ -114,7 +143,11 @@ export class Chip8Core {
 
     getDisplayPixels(length = 64 * 32 * 4) {
         if (this.displayPtr === null) return null;
-        return new Uint8ClampedArray(this.module.HEAPU8.buffer, this.displayPtr, length);
+        this.refreshHeapViews();
+        if (this.displayPixelsView?.length !== length) {
+            this.displayPixelsView = new Uint8ClampedArray(this.heapBuffer, this.displayPtr, length);
+        }
+        return this.displayPixelsView;
     }
 
     getMemoryPtr() {
@@ -127,12 +160,51 @@ export class Chip8Core {
 
     getVRegistersView() {
         if (this.vRegsPtr === null) return null;
-        return new Uint8Array(this.module.HEAPU8.buffer, this.vRegsPtr, 16);
+        this.refreshHeapViews();
+        return this.vRegsView;
     }
 
     getMemoryView() {
         if (this.memoryPtr === null) return null;
-        return new Uint8Array(this.module.HEAPU8.buffer, this.memoryPtr, 4096);
+        this.refreshHeapViews();
+        return this.memoryView;
+    }
+
+    getDataStackView() {
+        if (this.dataStackPtr === null) return null;
+        this.refreshHeapViews();
+        return this.dataStackView;
+    }
+
+    getStackVersion() {
+        return typeof this.module._get_stack_version === 'function'
+            ? this.module._get_stack_version()
+            : 0;
+    }
+
+    refreshHeapViews() {
+        const buffer = this.module.HEAPU8.buffer;
+        if (this.heapBuffer === buffer) return;
+
+        this.heapBuffer = buffer;
+        this.displayPixelsView = this.displayPtr === null
+            ? null
+            : new Uint8ClampedArray(buffer, this.displayPtr, 64 * 32 * 4);
+        this.vRegsView = this.vRegsPtr === null
+            ? null
+            : new Uint8Array(buffer, this.vRegsPtr, 16);
+        this.memoryView = this.memoryPtr === null
+            ? null
+            : new Uint8Array(buffer, this.memoryPtr, 4096);
+        this.dataStackView = this.dataStackPtr === null
+            ? null
+            : new Uint8Array(buffer, this.dataStackPtr, 1024);
+    }
+
+    getFaultPC() {
+        return typeof this.module._get_fault_pc === 'function'
+            ? this.module._get_fault_pc()
+            : this.getPC();
     }
 
     getDrawFlag() {

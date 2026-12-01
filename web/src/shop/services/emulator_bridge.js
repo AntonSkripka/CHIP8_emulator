@@ -1,3 +1,6 @@
+import romIntegrityManifest from '../../storage/rom_integrity_manifest.json' with { type: 'json' };
+import { verifyRomMerkle } from '../../storage/rom_integrity.js';
+
 export class EmulatorBridge {
     constructor({
         disk,
@@ -15,9 +18,21 @@ export class EmulatorBridge {
         this.baseUrl = baseUrl;
         this.document = documentRef;
         this.onLaunch = onLaunch;
+        this.catalogPromise = null;
     }
 
     async loadCatalog() {
+        if (this.catalogPromise) return this.catalogPromise;
+        this.catalogPromise = this.fetchCatalog();
+        try {
+            return await this.catalogPromise;
+        } catch (error) {
+            this.catalogPromise = null;
+            throw error;
+        }
+    }
+
+    async fetchCatalog() {
         const [programsResponse, authorsResponse] = await Promise.all([
             this.fetch(this.assetUrl('programs.json')),
             this.fetch(this.assetUrl('authors.json'))
@@ -44,11 +59,32 @@ export class EmulatorBridge {
         this.onLaunch();
     }
 
-    async saveGame(slug) {
+    async saveGame(slug, metadata = null) {
         const bytes = await this.fetchRom(slug);
         const filename = this.createDiskFilename(slug);
-        if (!this.disk.writeFile(filename, bytes)) {
+        const gameMetadata = metadata ? { ...metadata, slug } : { slug };
+        if (!this.disk.writeFile(filename, bytes, gameMetadata)) {
             throw new Error(`Could not save ${filename} to the virtual disk.`);
+        }
+        this.refreshDisk();
+        return filename;
+    }
+
+    async restoreGame(filename, slug) {
+        const { programs } = await this.loadCatalog();
+        const game = programs[slug];
+        if (!game || (game.platform &&
+            (typeof game.platform !== 'string' || game.platform.toLowerCase() !== 'chip8'))) {
+            throw new Error(`The game "${slug}" is not available as a CHIP-8 store ROM.`);
+        }
+        if (!romIntegrityManifest.games[slug]) {
+            throw new Error(`The game "${slug}" has no trusted integrity record and cannot be restored.`);
+        }
+
+        const bytes = await this.fetchRom(slug);
+        const metadata = { ...game, slug };
+        if (!this.disk.writeFile(filename, bytes, metadata)) {
+            throw new Error(`Could not restore ${filename} from the game store.`);
         }
         this.refreshDisk();
         return filename;
@@ -63,7 +99,16 @@ export class EmulatorBridge {
         if (!response.ok) {
             throw new Error(`Could not load ROM "${slug}" (${response.status}).`);
         }
-        return new Uint8Array(await response.arrayBuffer());
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        const game = romIntegrityManifest.games[slug];
+        if (!game) {
+            throw new Error(`The game "${slug}" has no trusted integrity record.`);
+        }
+        const result = await verifyRomMerkle(bytes, game);
+        if (!result.valid) {
+            throw new Error(`The game-store ROM "${slug}" failed its SHA-256 integrity check.`);
+        }
+        return bytes;
     }
 
     createDiskFilename(slug) {

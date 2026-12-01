@@ -1,7 +1,7 @@
 import { languageError } from './errors.js';
 
-const TWO_CHARACTER_TOKENS = new Set(['==', '!=', '<=', '>=', '&&', '||']);
-const SINGLE_CHARACTER_TOKENS = new Set('(){}[]:;,.=+-*/%!<>');
+const TWO_CHARACTER_TOKENS = new Set(['==', '!=', '<=', '>=', '&&', '||', '<<', '>>']);
+const SINGLE_CHARACTER_TOKENS = new Set('(){}[]:;,.=+-*/%!<>&|^~>');
 
 export function tokenize(source, fileName = null) {
     if (typeof source !== 'string') {
@@ -57,6 +57,69 @@ export function tokenize(source, fileName = null) {
         }
 
         const span = makeSpan(line, column, fileName);
+        if (character === '"') {
+            advance();
+            const bytes = [];
+            let closed = false;
+            while (offset < source.length) {
+                if (peek() === '"') {
+                    advance();
+                    closed = true;
+                    break;
+                }
+                if (peek() === '\n' || peek() === '\r') {
+                    throw languageError('LANG001', 'String literals cannot contain raw line breaks.', span);
+                }
+                if (peek() === '\\') {
+                    advance();
+                    const escape = advance();
+                    const escapes = {
+                        n: 0x0A,
+                        r: 0x0D,
+                        t: 0x09,
+                        0: 0x00,
+                        '"': 0x22,
+                        '\\': 0x5C
+                    };
+                    if (escape === 'x') {
+                        const digits = peek() + peek(1);
+                        if (!/^[0-9A-Fa-f]{2}$/.test(digits)) {
+                            throw languageError('LANG001',
+                                'Expected two hexadecimal digits after \\x in a string.', span);
+                        }
+                        advance();
+                        advance();
+                        bytes.push(Number.parseInt(digits, 16));
+                    } else if (Object.hasOwn(escapes, escape)) {
+                        bytes.push(escapes[escape]);
+                    } else {
+                        throw languageError('LANG001',
+                            `Unsupported string escape "\\${escape}".`, span);
+                    }
+                    continue;
+                }
+
+                const codePoint = source.codePointAt(offset);
+                if (codePoint < 0x20 || (codePoint >= 0xD800 && codePoint <= 0xDFFF)) {
+                    throw languageError('LANG001',
+                        'String literals must contain valid Unicode text; use escapes for control bytes.',
+                        span);
+                }
+                const encoded = new TextEncoder().encode(String.fromCodePoint(codePoint));
+                bytes.push(...encoded);
+                advance();
+                if (codePoint > 0xFFFF) advance();
+            }
+            if (!closed) throw languageError('LANG001', 'Unterminated string literal.', span);
+            try {
+                new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bytes));
+            } catch {
+                throw languageError('LANG001', 'String literals must contain valid UTF-8 bytes.', span);
+            }
+            tokens.push({ kind: 'string', bytes, span });
+            continue;
+        }
+
         if (character === "'") {
             advance();
             if (offset >= source.length || peek() === "'" || peek() === '\n' || peek() === '\r') {
@@ -129,8 +192,8 @@ export function tokenize(source, fileName = null) {
             const numericValue = Number(value.toLowerCase().startsWith('0x')
                 ? Number.parseInt(value.slice(2), 16)
                 : Number.parseInt(value, 10));
-            if (numericValue > 0xFFFF) {
-                throw languageError('LANG002', 'Integer literals must not exceed 65535.', span);
+            if (numericValue > 0xFFFFFFFF) {
+                throw languageError('LANG002', 'Integer literals must not exceed 4294967295.', span);
             }
             tokens.push({ kind: 'number', value: numericValue, raw: value, span });
             continue;

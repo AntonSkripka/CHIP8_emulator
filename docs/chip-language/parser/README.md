@@ -6,7 +6,7 @@ Consumes lexer tokens and builds program, declaration, statement, and expression
 
 ## Workflow
 
-`Parser` is a cursor over the token array. Its `expect` helpers turn mismatches into `LANG001` errors. Top-level parsing accepts imports, data sections, public functions, and read-only public data. Function/block/statement routines create typed AST node shapes; the precedence table drives recursive expression parsing, with assignment made right-associative.
+`Parser` is a cursor over the token array. Its `expect` helpers turn mismatches into `LANG001` errors. Top-level parsing accepts imports, data sections, public functions, and read-only public data. Parameters and locals support numeric scalar types, `bool`, strings, typed pointers, and arrays; expressions include string/character literals, pointer address/dereference, casts, bitwise operators, and shifts. Function/block/statement routines create typed AST node shapes; the precedence table drives recursive expression parsing, with assignment made right-associative.
 
 ## Function and method pages
 

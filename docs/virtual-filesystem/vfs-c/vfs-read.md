@@ -7,12 +7,12 @@ Signature: `EMSCRIPTEN_KEEPALIVE int vfs_read(const char* name, uint8_t* out_buf
 ## Input / Output / Side-effects
 
 - **Input:** Filename, destination buffer, and maximum writable capacity.
-- **Output:** Returns 0 when FAT data is copied successfully, otherwise -1.
-- **Side-effects:** Code path and state changes: Rejects missing/empty files, null buffer, insufficient capacity, or oversized metadata; delegates traversal to fat_read_data and returns 0 on success or -1 on failure.
+- **Output:** `0` on success, `-1` for missing/empty/invalid input or insufficient capacity, `-2` for checksum or data-chain corruption.
+- **Side-effects:** Verifies the directory-entry and payload CRCs, reads into temporary storage, and copies to the caller only after the data is verified.
 
 ## Detailed explanation
 
-Rejects missing/empty files, null buffer, insufficient capacity, or oversized metadata; delegates traversal to fat_read_data and returns 0 on success or -1 on failure.
+Rejects missing/empty files, a null buffer, insufficient capacity, invalid entry checksum, and oversized file data. It reads into a temporary buffer, checks the payload CRC, then copies only verified bytes to `out_buffer`.
 
 ## Terminology
 
@@ -22,4 +22,4 @@ Rejects missing/empty files, null buffer, insufficient capacity, or oversized me
 
 ## Potential weak points
 
-Empty and missing files both fail with -1; if FAT detects a broken later cluster, earlier bytes may already have been copied to `out_buffer`. The VFS size ceiling is also one cluster higher than the allocator’s maximum.
+Empty and missing files both fail with `-1`. CRC-32 detects accidental damage but is not cryptographic authentication.

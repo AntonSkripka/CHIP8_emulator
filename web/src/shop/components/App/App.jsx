@@ -166,9 +166,10 @@ export default function App({ bridge }) {
 
             {selectedGame && (
                 <GameDetails
+                    key={selectedGame.slug}
                     game={selectedGame}
                     authors={catalog.authors}
-                    imageUrl={selectedGame.images?.[0] ? bridge.assetUrl(selectedGame.images[0]) : ''}
+                    imageUrls={selectedGame.images?.map((image) => bridge.assetUrl(image)) ?? []}
                     busy={busy}
                     error={error}
                     isClosing={isDetailsClosing}
@@ -178,7 +179,8 @@ export default function App({ bridge }) {
                             finishClosingDetails();
                         }
                     }}
-                    onSave={() => performAction(() => bridge.saveGame(selectedGame.slug))}
+                    onSave={() => performAction(() =>
+                        bridge.saveGame(selectedGame.slug, selectedGame))}
                     onLoad={() => performAction(async () => {
                         await bridge.loadGame(selectedGame.slug, selectedGame.options);
                         closeDetails();

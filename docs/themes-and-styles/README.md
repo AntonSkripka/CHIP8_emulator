@@ -6,7 +6,7 @@ Theme persistence and notifications, root CSS variables, global layout styling a
 
 ## Data and control flow
 
-`ThemeManager` validates a saved/selected name, applies it to `document.documentElement.dataset.theme`, dispatches `themechange`, and attempts to persist it. `themes.css` maps the four names to CSS custom properties; `style.css` consumes those tokens to style the shell and tools. Store components read the same CSS-variable references through `web/src/shop/constans/theme.js`.
+`ThemeManager` validates a saved/selected name, applies it to `document.documentElement.dataset.theme`, dispatches `themechange`, and attempts to persist it. The settings shell separately persists the GIF preview color mode (`theme` or `original`) and sets `data-gif-color-mode`. `themes.css` maps the four UI themes to CSS custom properties and derives the store image filter from the active palette; original GIF mode overrides that filter to `none`. `style.css` consumes the remaining tokens to style the shell and tools. Store components read the same CSS-variable references through `web/src/shop/constans/theme.js`.
 
 ## Covered files
 

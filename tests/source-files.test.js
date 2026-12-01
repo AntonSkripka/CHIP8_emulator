@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { saveAssembly } from '../web/src/app/main.js';
+import { createModuleResolver, saveAssembly } from '../web/src/app/main.js';
 import { DiskUiManager } from '../web/src/ui/disk_ui.js';
 
 test('saves CHIP Language files with the .chip extension', () => {
@@ -53,4 +53,18 @@ test('loads .chip files from the virtual disk as source text', () => {
 
     manager.handleFileAction('module.chip');
     assert.deepEqual(loadedSource, { text: source, filename: 'module.chip' });
+});
+
+test('resolves bundled CHIP modules as a fallback while allowing disk overrides', () => {
+    const bundled = new TextEncoder().encode('pub fn u8 answer() { return 42; }');
+    let diskSource = null;
+    const resolveModule = createModuleResolver(
+        { readFile: () => diskSource },
+        new Map([['graphics.chip', bundled]])
+    );
+
+    assert.equal(resolveModule('graphics.chip'), bundled);
+    assert.equal(resolveModule('missing.chip'), null);
+    diskSource = new TextEncoder().encode('pub fn u8 answer() { return 7; }');
+    assert.equal(resolveModule('graphics.chip'), diskSource);
 });

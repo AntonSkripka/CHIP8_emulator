@@ -4,21 +4,21 @@
 
 ## Essence
 
-Rebuilds disk statistics and file-list DOM from the virtual disk; binds run and confirmed-delete actions.
+Rebuilds disk statistics and file-list DOM, then verifies each listed file before enabling actions.
 
 ## Contract
 
 - **Input:** No arguments.
 - **Output:** Returns the value described by the source branches.
-- **Side effects:** Mutates DOM nodes or focus/selection state. Registers/removes DOM or window listeners. Changes disk, emulator or theme state. Replaces the file-list DOM and installs per-file button listeners.
+- **Side effects:** Replaces file-list DOM, installs per-file listeners, starts integrity checks, and updates status, run, and restore controls; it does not mutate disk contents.
 
 ## Deep explanation
 
-Rebuilds disk statistics and file-list DOM from the virtual disk; binds run and confirmed-delete actions. Control is gated by `!this.fileListElement`, `this.diskHeaderElement`, `files.length === 0`. The concrete calls in this body are `getDiskSpaceInfo()`, `toFixed()`, `getFilesList()`, `forEach()`, `createElement()`.
+Each row starts with run disabled and restore hidden, then asynchronously calls `verifyFileIntegrity`. The result updates its label, corruption styling, and controls; restoration is available only with a trusted catalogue slug and callback. A monotonically increasing refresh version prevents stale asynchronous checks from changing a later render.
 
 ## Potential weak points
 
-It rebuilds the entire list DOM on every refresh and attaches fresh per-row listeners; frequent refreshes therefore recreate every row.
+Each refresh rebuilds every row and starts per-file checks, so frequent refreshes repeat DOM work and integrity verification.
 
 ## Glossary
 

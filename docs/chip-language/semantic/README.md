@@ -2,11 +2,11 @@
 
 ## Purpose
 
-Checks declarations, imports, types, scopes, array use, function calls, return paths, and recursion while annotating AST nodes.
+Checks declarations, imports, scalar and pointer types, string/array use, pointer provenance, call-site aliasing, function calls, return paths, and recursion while annotating AST nodes.
 
 ## Workflow
 
-Analysis builds per-module function/data maps, checks exports and the required `fn u8 main()`, then resolves callable symbols and imports. Each function receives parameter offsets, local/call-site metadata, and data symbols. Recursive walkers establish nested scopes, bind identifiers, enforce types and array rules, and check return coverage. A final call-graph walk rejects recursion, after which the analyzer returns the main function and export metadata.
+Analysis builds per-module function/data maps, checks exports and the required `fn u8 main()`, then resolves callable symbols and imports. Each function receives parameter offsets, local/call-site metadata, and data symbols. Numeric expressions receive concrete width/signedness and conversion/range checks; pointer operations are restricted to compatible numeric pointee types and valid origins. Recursive walkers establish nested scopes, bind identifiers, validate arrays and reject unsafe mutable argument aliases; return coverage and argument-frame limits are checked. A final call-graph walk rejects recursion, after which the analyzer returns the main function and export metadata.
 
 ## Function and method pages
 

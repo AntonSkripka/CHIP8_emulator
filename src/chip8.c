@@ -1,6 +1,7 @@
 #include "chip8.h"
 #include "stack.h"
 #include "math_core.h"
+#include "numeric_alu.h"
 #include "vfs.h"
 #include <emscripten.h>
 #include <stdlib.h>
@@ -10,6 +11,13 @@ Chip8 instance;
 static uint16_t readonly_start;
 static uint16_t readonly_end;
 static bool readonly_range_enabled;
+static uint16_t execution_fault_pc;
+
+#define RUN_STEPS_STATUS_LIMIT 0u
+#define RUN_STEPS_STATUS_EXIT 1u
+#define RUN_STEPS_STATUS_FAULT 2u
+#define RUN_STEPS_STATUS_SHIFT 30u
+#define RUN_STEPS_COUNT_MASK 0x3FFFFFFFu
 
 #define USER_MEMORY_START 0x200
 #define VFS_FILENAME_MAX 17
@@ -127,7 +135,7 @@ static void handle_vfs_syscall(uint8_t operation)
     }
 
     uint8_t* request = &instance.memory[request_address];
-    if (operation < CHIP8_VFS_OP_GET_SIZE || operation > CHIP8_VFS_OP_DELETE) {
+    if (operation < CHIP8_VFS_OP_GET_SIZE || operation > CHIP8_VFS_OP_DELETE_METADATA) {
         set_vfs_status(CHIP8_VFS_STATUS_UNSUPPORTED_OPERATION, request, 0);
         return;
     }
@@ -157,7 +165,11 @@ static void handle_vfs_syscall(uint8_t operation)
 
     uint16_t buffer_address = 0;
     uint16_t buffer_length = 0;
-    if (operation == CHIP8_VFS_OP_READ || operation == CHIP8_VFS_OP_WRITE) {
+    const bool is_read = operation == CHIP8_VFS_OP_READ ||
+        operation == CHIP8_VFS_OP_READ_METADATA;
+    const bool is_write = operation == CHIP8_VFS_OP_WRITE ||
+        operation == CHIP8_VFS_OP_WRITE_METADATA;
+    if (is_read || is_write) {
         buffer_address = read_be_u16(&request[3]);
         buffer_length = read_be_u16(&request[5]);
         if (buffer_length == 0) {
@@ -170,7 +182,7 @@ static void handle_vfs_syscall(uint8_t operation)
             set_vfs_status(CHIP8_VFS_STATUS_INVALID_ARGUMENT, request, 0);
             return;
         }
-        if (operation == CHIP8_VFS_OP_READ) {
+        if (is_read) {
             if (!can_write_memory(buffer_address, buffer_length)) return;
         } else if (!can_read_memory(buffer_address, buffer_length)) {
             return;
@@ -184,52 +196,100 @@ static void handle_vfs_syscall(uint8_t operation)
         return;
     }
 
-    if (operation == CHIP8_VFS_OP_READ) {
+    if (operation == CHIP8_VFS_OP_GET_METADATA_SIZE) {
         const uint32_t file_size = vfs_get_file_size(filename);
-        if (file_size == 0) {
+        const uint32_t metadata_size = vfs_get_metadata_size(filename);
+        set_vfs_status(file_size == 0 ? CHIP8_VFS_STATUS_NOT_FOUND : CHIP8_VFS_STATUS_OK,
+            request, metadata_size);
+        return;
+    }
+
+    if (operation == CHIP8_VFS_OP_READ || operation == CHIP8_VFS_OP_READ_METADATA) {
+        const bool read_metadata = operation == CHIP8_VFS_OP_READ_METADATA;
+        const uint32_t file_size = vfs_get_file_size(filename);
+        const uint32_t data_size = read_metadata
+            ? vfs_get_metadata_size(filename)
+            : file_size;
+        if (file_size == 0 || data_size == 0) {
             set_vfs_status(CHIP8_VFS_STATUS_NOT_FOUND, request, 0);
             return;
         }
-        if (file_size > buffer_length) {
-            set_vfs_status(CHIP8_VFS_STATUS_BUFFER_TOO_SMALL, request, file_size);
+        if (data_size > buffer_length) {
+            set_vfs_status(CHIP8_VFS_STATUS_BUFFER_TOO_SMALL, request, data_size);
             return;
         }
 
-        uint8_t* temporary = malloc(file_size);
+        uint8_t* temporary = malloc(data_size);
         if (temporary == NULL) {
             set_vfs_status(CHIP8_VFS_STATUS_IO_ERROR, request, 0);
             return;
         }
-        const int read_result = vfs_read(filename, temporary, file_size);
+        const int read_result = read_metadata
+            ? vfs_read_metadata(filename, temporary, data_size)
+            : vfs_read(filename, temporary, data_size);
         if (read_result == 0) {
-            memcpy(&instance.memory[buffer_address], temporary, file_size);
+            memcpy(&instance.memory[buffer_address], temporary, data_size);
         }
         free(temporary);
-        set_vfs_status(read_result == 0 ? CHIP8_VFS_STATUS_OK : CHIP8_VFS_STATUS_IO_ERROR,
-            request, read_result == 0 ? file_size : 0);
+        const Chip8VfsStatus status = read_result == 0
+            ? CHIP8_VFS_STATUS_OK
+            : read_result == -2
+                ? CHIP8_VFS_STATUS_CORRUPT
+                : CHIP8_VFS_STATUS_IO_ERROR;
+        set_vfs_status(status,
+            request, read_result == 0 ? data_size : 0);
         return;
     }
 
-    if (operation == CHIP8_VFS_OP_WRITE) {
+    if (operation == CHIP8_VFS_OP_WRITE || operation == CHIP8_VFS_OP_WRITE_METADATA) {
+        if (operation == CHIP8_VFS_OP_WRITE_METADATA &&
+            vfs_get_file_size(filename) == 0) {
+            set_vfs_status(CHIP8_VFS_STATUS_NOT_FOUND, request, 0);
+            return;
+        }
         uint8_t* temporary = malloc(buffer_length);
         if (temporary == NULL) {
             set_vfs_status(CHIP8_VFS_STATUS_IO_ERROR, request, 0);
             return;
         }
         memcpy(temporary, &instance.memory[buffer_address], buffer_length);
-        const int write_result = vfs_write(filename, temporary, buffer_length);
+        const int write_result = operation == CHIP8_VFS_OP_WRITE_METADATA
+            ? vfs_write_metadata(filename, temporary, buffer_length)
+            : vfs_write(filename, temporary, buffer_length);
         free(temporary);
 
         Chip8VfsStatus status = CHIP8_VFS_STATUS_OK;
         if (write_result == -1) status = CHIP8_VFS_STATUS_NO_SPACE;
-        else if (write_result == -2) status = CHIP8_VFS_STATUS_TOO_MANY_FILES;
+        else if (write_result == -2) {
+            status = operation == CHIP8_VFS_OP_WRITE_METADATA
+                ? CHIP8_VFS_STATUS_NO_SPACE
+                : CHIP8_VFS_STATUS_TOO_MANY_FILES;
+        }
+        else if (write_result == -3) status = CHIP8_VFS_STATUS_CORRUPT;
         else if (write_result != 0) status = CHIP8_VFS_STATUS_IO_ERROR;
         set_vfs_status(status, request, write_result == 0 ? buffer_length : 0);
         return;
     }
 
+    if (operation == CHIP8_VFS_OP_DELETE_METADATA) {
+        const int delete_result = vfs_delete_metadata(filename);
+        const Chip8VfsStatus status = delete_result == 0
+            ? CHIP8_VFS_STATUS_OK
+            : delete_result == -2
+                ? CHIP8_VFS_STATUS_CORRUPT
+                : CHIP8_VFS_STATUS_NOT_FOUND;
+        set_vfs_status(status,
+            request, 0);
+        return;
+    }
+
     const int delete_result = vfs_delete(filename);
-    set_vfs_status(delete_result == 0 ? CHIP8_VFS_STATUS_OK : CHIP8_VFS_STATUS_NOT_FOUND,
+    const Chip8VfsStatus status = delete_result == 0
+        ? CHIP8_VFS_STATUS_OK
+        : delete_result == -2
+            ? CHIP8_VFS_STATUS_CORRUPT
+            : CHIP8_VFS_STATUS_NOT_FOUND;
+    set_vfs_status(status,
         request, 0);
 }
 
@@ -272,6 +332,7 @@ void init()
     readonly_start = 0;
     readonly_end = 0;
     readonly_range_enabled = false;
+    execution_fault_pc = 0;
     instance.pc = 0x200;
 
     uint8_t fontset[80] = {
@@ -333,16 +394,28 @@ int set_memory_readonly_range(uint16_t start, uint16_t size)
 EMSCRIPTEN_KEEPALIVE
 void update_timers()
 {
-    if (instance.delay_timer > 0)
-        instance.delay_timer--;
-    if (instance.sound_timer > 0)
-        instance.sound_timer--;
+    if (instance.delay_timer > 0) instance.delay_timer--;
+    if (instance.sound_timer > 0) instance.sound_timer--;
 }
 
 EMSCRIPTEN_KEEPALIVE
-void step()
+void update_timers_many(uint32_t ticks)
 {
-    if (get_execution_fault() != CHIP8_FAULT_NONE) return;
+    if (ticks >= instance.delay_timer) instance.delay_timer = 0;
+    else instance.delay_timer -= (uint8_t)ticks;
+    if (ticks >= instance.sound_timer) instance.sound_timer = 0;
+    else instance.sound_timer -= (uint8_t)ticks;
+}
+
+EMSCRIPTEN_KEEPALIVE
+uint8_t get_sound_timer(void)
+{
+    return instance.sound_timer;
+}
+
+static void execute_instruction(void)
+{
+    execution_fault_pc = instance.pc;
 
     if (instance.pc >= MEMORY_SIZE - 1) {
         instance.execution_fault = CHIP8_FAULT_INVALID_INSTRUCTION;
@@ -391,6 +464,16 @@ void step()
                 break;
             case 0x0700: instance.I = stack_load_frame_u16(decode_signed_offset(extension)); break;
             case 0x0800: handle_vfs_syscall((uint8_t)extension); break;
+            case 0x0900:
+                if (!chip8_numeric_alu(&instance, (uint8_t)extension)) {
+                    instance.execution_fault = CHIP8_FAULT_INVALID_INSTRUCTION;
+                }
+                break;
+            case 0x0A00:
+                if (!chip8_numeric_cast(&instance, (uint8_t)extension)) {
+                    instance.execution_fault = CHIP8_FAULT_INVALID_INSTRUCTION;
+                }
+                break;
             default: instance.execution_fault = CHIP8_FAULT_INVALID_INSTRUCTION; break;
         }
         return;
@@ -497,6 +580,7 @@ void step()
         switch (kk) {
             case 0x07: instance.V[x] = instance.delay_timer; break;
             case 0x15: instance.delay_timer = instance.V[x]; break; 
+            case 0x18: instance.sound_timer = instance.V[x]; break;
             case 0x0A: {
                 bool key_pressed = false;
                 for (uint8_t key = 0; key < 16; key++) {
@@ -554,6 +638,36 @@ void step()
 }
 
 EMSCRIPTEN_KEEPALIVE
+void step(void)
+{
+    if (get_execution_fault() != CHIP8_FAULT_NONE) return;
+    execute_instruction();
+}
+
+EMSCRIPTEN_KEEPALIVE
+uint32_t run_steps(uint32_t max_steps, uint16_t exit_pc)
+{
+    uint32_t executed = 0;
+    if (get_execution_fault() != CHIP8_FAULT_NONE) {
+        return (RUN_STEPS_STATUS_FAULT << RUN_STEPS_STATUS_SHIFT);
+    }
+
+    while (executed < max_steps) {
+        execute_instruction();
+        executed++;
+
+        if (get_execution_fault() != CHIP8_FAULT_NONE) {
+            return (RUN_STEPS_STATUS_FAULT << RUN_STEPS_STATUS_SHIFT) | executed;
+        }
+        if (exit_pc != UINT16_MAX && instance.pc == exit_pc) {
+            return (RUN_STEPS_STATUS_EXIT << RUN_STEPS_STATUS_SHIFT) | executed;
+        }
+    }
+
+    return (RUN_STEPS_STATUS_LIMIT << RUN_STEPS_STATUS_SHIFT) | executed;
+}
+
+EMSCRIPTEN_KEEPALIVE
 void load_opcode_at(uint16_t addr, uint16_t opcode) {
     if (addr < MEMORY_SIZE - 1) {
         instance.memory[addr] = (opcode >> 8) & 0xFF;
@@ -580,4 +694,10 @@ EMSCRIPTEN_KEEPALIVE int get_execution_fault()
 {
     const int data_stack_fault = get_stack_fault();
     return data_stack_fault != STACK_FAULT_NONE ? data_stack_fault : instance.execution_fault;
+}
+
+EMSCRIPTEN_KEEPALIVE
+uint16_t get_fault_pc(void)
+{
+    return execution_fault_pc;
 }

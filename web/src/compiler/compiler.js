@@ -2,13 +2,18 @@ import { asmToBin } from '../assembler/asm.js';
 import { languageError } from './errors.js';
 import { parseProgramWithModules } from './module_loader.js';
 import { analyzeProgram } from './semantic.js';
+import { encodeNumericBytes, numericType } from '../numeric_types.js';
+import { valueTypeWidth } from './types.js';
 
 const BASE_ADDRESS = 0x200;
 const MEMORY_END = 0x1000;
-const EXTENDED_INSTRUCTIONS = new Set(['ENTER', 'LEAVE', 'ADJSP', 'DROP', 'LDX', 'STX', 'LDI', 'TRAP', 'SYS']);
+const EXTENDED_INSTRUCTIONS = new Set([
+    'ENTER', 'LEAVE', 'ADJSP', 'DROP', 'LDX', 'STX', 'LDI', 'TRAP', 'SYS', 'NUM', 'CAST'
+]);
 
 export function compile(source, options = {}) {
     const program = parseProgramWithModules(source, options);
+    const stringLiterals = collectStringLiterals(program);
     const { main } = analyzeProgram(program);
     const emitter = new CodeEmitter();
     const functionLabels = new Map(
@@ -23,8 +28,8 @@ export function compile(source, options = {}) {
     const mainLabel = functionLabels.get(main.symbolName);
     const bssDeclarations = program.dataDeclarations.filter(({ section }) => section === 'bss');
     const usesVfs = program.functions.some((fn) =>
-        fn.callSites.some((call) => call.function.kind === 'BuiltinFunction'));
-    const bssSize = bssDeclarations.reduce((total, declaration) => total + declaration.size, 0) +
+        fn.callSites.some((call) => call.function.moduleName === 'disk'));
+    const bssSize = bssDeclarations.reduce((total, declaration) => total + declaration.byteSize, 0) +
         (usesVfs ? 11 : 0);
 
     emitter.instruction('JP __START', syntheticSpan);
@@ -44,13 +49,23 @@ export function compile(source, options = {}) {
 
     for (const section of ['data', 'rodata']) {
         for (const declaration of program.dataDeclarations.filter((entry) => entry.section === section)) {
-            emitter.data(declaration.label, declaration.values, declaration);
+            emitter.data(
+                declaration.label,
+                declaration.byteValues.map((value) => ({ value })),
+                declaration);
         }
+    }
+    for (const literal of stringLiterals) {
+        emitter.data(
+            literal.label,
+            literal.bytes.map((value) => ({ value })),
+            { section: 'rodata', span: literal.span, name: 'string literal' }
+        );
     }
     if (bssSize > 0) {
         emitter.label('__BSS_START');
         for (const declaration of bssDeclarations) {
-            emitter.reserve(declaration.label, declaration.size, declaration);
+            emitter.reserve(declaration.label, declaration.byteSize, declaration);
         }
         if (usesVfs) {
             emitter.reserve('__VFS_REQUEST', 11, {
@@ -107,6 +122,28 @@ export function compile(source, options = {}) {
 }
 
 const syntheticSpan = { line: 0, column: 0, synthetic: true };
+
+function collectStringLiterals(program) {
+    const literals = [];
+    const visit = (value) => {
+        if (Array.isArray(value)) {
+            value.forEach(visit);
+            return;
+        }
+        if (!value || typeof value !== 'object') return;
+        if (value.kind === 'StringLiteral') {
+            value.label = `__STRING_${literals.length}`;
+            literals.push(value);
+            return;
+        }
+        for (const [key, child] of Object.entries(value)) {
+            if (key !== 'span') visit(child);
+        }
+    };
+
+    program.functions.forEach(({ body }) => visit(body));
+    return literals;
+}
 
 class CodeEmitter {
     constructor() {
@@ -232,6 +269,7 @@ class CodeEmitter {
     toAssembly(symbols) {
         return this.records.flatMap((record) => {
             if (record.kind === 'data') {
+                if (record.values.length === 0) return [`${record.label}:`];
                 return [`${record.label}: DB ${record.values.map(({ value }) => value).join(', ')}`];
             }
             if (record.kind === 'address-byte') {
@@ -285,7 +323,7 @@ function emitStatement(statement, fn, emitter, functionLabels) {
             return;
         case 'VariableDeclaration':
             emitExpression(statement.initializer, fn, emitter, functionLabels);
-            emitter.instruction(`STX ${statement.offset}`, statement);
+            emitStoreLocal(statement, emitter);
             return;
         case 'ExpressionStatement':
             emitExpression(statement.expression, fn, emitter, functionLabels);
@@ -343,32 +381,75 @@ function emitExpression(expression, fn, emitter, functionLabels) {
     switch (expression.kind) {
         case 'NumberLiteral':
         case 'CharacterLiteral':
-            emitter.instruction(`LD V0, ${expression.value}`, expression);
+            {
+                const bytes = encodeNumericBytes(expression.type, expression.value);
+                const width = numericType(expression.type).bytes;
+                for (let index = 0; index < width; index++) {
+                    emitter.instruction(`LD V${index}, ${bytes[width - index - 1]}`, expression);
+                }
+            }
+            return;
+        case 'StringLiteral':
+            emitStringLiteral(expression, emitter);
             return;
         case 'BooleanLiteral':
             emitter.instruction(`LD V0, ${expression.value ? 1 : 0}`, expression);
             return;
         case 'Identifier':
-            emitter.instruction(`LDX ${expression.binding.offset}`, expression);
+            if (expression.binding.kind === 'pointerParameter') {
+                emitter.instruction(`LDX ${expression.binding.offset}`, expression);
+                emitter.instruction('LD V1, V0', expression);
+                emitter.instruction(`LDX ${expression.binding.offset + 1}`, expression);
+                return;
+            }
+            emitLoadLocal(expression.binding, expression, emitter);
             return;
         case 'IndexExpression':
             emitExpression(expression.index, fn, emitter, functionLabels);
             emitArrayBoundsCheck(expression.index, expression.binding, emitter);
             emitArrayBase(expression.binding, expression, emitter);
-            emitter.instruction('ADD I, V0', expression);
-            emitter.instruction('LD V0, [I]', expression);
+            emitArrayIndexOffset(expression.index, expression.binding.elementWidth, expression, emitter);
+            emitLoadArrayElement(expression.binding, expression, emitter);
             return;
         case 'Assignment':
-            if (expression.left.kind === 'IndexExpression') {
+            if (expression.left.kind === 'UnaryExpression' &&
+                expression.left.operator === '*') {
+                emitPointerAssignment(expression, fn, emitter, functionLabels);
+            } else if (expression.left.kind === 'IndexExpression') {
                 emitArrayAssignment(expression, fn, emitter, functionLabels);
             } else {
                 emitExpression(expression.right, fn, emitter, functionLabels);
-                emitter.instruction(`STX ${expression.left.binding.offset}`, expression);
+                emitStoreLocal(expression.left.binding, emitter, expression);
             }
             return;
         case 'CallExpression':
+            if (expression.intrinsic === 'len') {
+                if (expression.stringLiteralLength !== undefined) {
+                    emitter.instruction(`LD V0, ${expression.stringLiteralLength & 0xFF}`, expression);
+                    emitter.instruction(`LD V1, ${(expression.stringLiteralLength >> 8) & 0xFF}`, expression);
+                } else {
+                    emitArrayLength(
+                        expression.stringBinding ?? expression.arguments[0].arrayBinding,
+                        expression,
+                        emitter
+                    );
+                }
+                return;
+            }
             if (expression.function.kind === 'BuiltinFunction') {
-                emitVfsCall(expression, emitter);
+                if (expression.function.moduleName === 'disk') {
+                    emitVfsCall(expression, emitter);
+                } else if (expression.function.moduleName === 'screen') {
+                    emitScreenCall(expression, emitter, functionLabels, fn);
+                } else if (expression.function.moduleName === 'keypad') {
+                    emitKeypadCall(expression, emitter, functionLabels, fn);
+                } else if (expression.function.moduleName === 'timers') {
+                    emitTimerCall(expression, emitter, functionLabels, fn);
+                } else {
+                    throw languageError('LANG009',
+                        `No code generator exists for built-in module "${expression.function.moduleName}".`,
+                        expression);
+                }
                 return;
             }
             for (let index = 0; index < expression.arguments.length; index++) {
@@ -376,19 +457,44 @@ function emitExpression(expression, fn, emitter, functionLabels) {
                 const parameter = expression.function.parameters[index];
                 if (parameter.isArray) {
                     emitArrayReferenceArgument(argument.arrayBinding, argument, emitter);
+                } else if (parameter.type === 'string') {
+                    emitStringReferenceArgument(argument, emitter, functionLabels, fn);
                 } else {
                     emitExpression(argument, fn, emitter, functionLabels);
-                    emitter.instruction('PUSH V0', argument);
+                    for (let byte = parameter.width - 1; byte >= 0; byte--) {
+                        emitter.instruction(`PUSH V${byte}`, argument);
+                    }
                 }
             }
             emitter.instruction(`CALL ${functionLabels.get(expression.function.symbolName)}`, expression);
             for (const parameter of expression.function.parameters) {
                 for (let byte = 0; byte < parameter.width; byte++) {
-                    emitter.instruction('POP V1', expression);
+                    emitter.instruction('POP V8', expression);
                 }
             }
             return;
         case 'UnaryExpression':
+            if (expression.operator === '&') {
+                emitArrayElementAddress(
+                    expression.operand,
+                    fn,
+                    emitter,
+                    functionLabels,
+                    expression
+                );
+                return;
+            }
+            if (expression.operator === '*') {
+                emitPointerTargetAddress(
+                    expression.operand,
+                    fn,
+                    emitter,
+                    functionLabels,
+                    expression
+                );
+                emitLoadArrayElement({ type: expression.pointeeType }, expression, emitter);
+                return;
+            }
             emitExpression(expression.operand, fn, emitter, functionLabels);
             if (expression.operator === '!') {
                 emitter.instruction('LD V1, V0', expression);
@@ -396,11 +502,20 @@ function emitExpression(expression, fn, emitter, functionLabels) {
                 emitter.instruction('SE V1, 0', expression);
                 emitter.instruction('LD V0, 0', expression);
             } else {
-                emitter.instruction('LD V1, 0', expression);
-                emitter.instruction('SUB V1, V0', expression);
-                emitter.instruction('LD V0, V1', expression);
+                emitter.instruction(
+                    `NUM ${expression.operator === '-' ? 'NEG' : 'NOT'} ${expression.type}`,
+                    expression);
             }
             return;
+        case 'CastExpression': {
+            const sourceWidth = numericType(expression.sourceType).bytes;
+            emitExpression(expression.expression, fn, emitter, functionLabels);
+            for (let index = 0; index < sourceWidth; index++) {
+                emitter.instruction(`LD V${index + 4}, V${index}`, expression);
+            }
+            emitter.instruction(`CAST ${expression.sourceType} ${expression.targetType}`, expression);
+            return;
+        }
         case 'BinaryExpression':
             emitBinaryExpression(expression, fn, emitter, functionLabels);
             return;
@@ -409,23 +524,154 @@ function emitExpression(expression, fn, emitter, functionLabels) {
     }
 }
 
+function emitStringLiteral(expression, emitter) {
+    emitter.addressByte(expression.label, 'high', expression.span);
+    emitter.instruction('LD V8, V0', expression);
+    emitter.addressByte(expression.label, 'low', expression.span);
+    emitter.instruction('LD V9, V0', expression);
+    emitter.instruction(`LD VA, ${(expression.bytes.length >> 8) & 0xFF}`, expression);
+    emitter.instruction(`LD VB, ${expression.bytes.length & 0xFF}`, expression);
+    emitter.instruction('LD V0, V8', expression);
+    emitter.instruction('LD V1, V9', expression);
+    emitter.instruction('LD V2, VA', expression);
+    emitter.instruction('LD V3, VB', expression);
+}
+
+function emitStringReferenceArgument(argument, emitter, functionLabels, fn) {
+    emitExpression(argument, fn, emitter, functionLabels);
+    for (let byte = 0; byte < 4; byte++) {
+        emitter.instruction(`PUSH V${byte}`, argument);
+    }
+}
+
+function emitPointerAssignment(expression, fn, emitter, functionLabels) {
+    const pointer = expression.left.operand;
+    const width = numericType(expression.left.pointeeType).bytes;
+    const indexedTarget = pointer.kind === 'UnaryExpression' && pointer.operator === '&'
+        ? pointer.operand
+        : null;
+    if (indexedTarget) {
+        emitExpression(indexedTarget.index, fn, emitter, functionLabels);
+        if (indexedTarget.index.type === 'u16') {
+            emitter.instruction('PUSH V1', indexedTarget.index);
+        }
+        emitter.instruction('PUSH V0', indexedTarget.index);
+    }
+
+    emitExpression(expression.right, fn, emitter, functionLabels);
+    for (let byte = 0; byte < width; byte++) {
+        emitter.instruction(`LD ${registerName(byte + 8)}, V${byte}`, expression.right);
+    }
+    if (indexedTarget) {
+        emitter.instruction('POP V0', expression.left);
+        if (indexedTarget.index.type === 'u16') {
+            emitter.instruction('POP V1', expression.left);
+        }
+        emitArrayBoundsCheck(indexedTarget.index, indexedTarget.binding, emitter);
+        emitArrayBase(indexedTarget.binding, expression.left, emitter);
+        emitArrayIndexOffset(
+            indexedTarget.index,
+            indexedTarget.binding.elementWidth,
+            expression.left,
+            emitter
+        );
+    } else {
+        emitPointerTargetAddress(pointer, fn, emitter, functionLabels, expression.left);
+    }
+    emitStoreArrayElement({ type: expression.left.pointeeType }, expression, emitter);
+    for (let byte = 0; byte < width; byte++) {
+        emitter.instruction(`LD V${byte}, ${registerName(byte + 8)}`, expression);
+    }
+}
+
+function emitArrayElementAddress(indexExpression, fn, emitter, functionLabels, span) {
+    const binding = indexExpression.binding;
+    emitExpression(indexExpression.index, fn, emitter, functionLabels);
+    emitArrayBoundsCheck(indexExpression.index, binding, emitter);
+    emitter.instruction('LD V2, V0', indexExpression.index);
+    if (indexExpression.index.type === 'u16') {
+        emitter.instruction('LD V3, V1', indexExpression.index);
+    } else {
+        emitter.instruction('LD V3, 0', indexExpression.index);
+    }
+
+    const shifts = Math.log2(binding.elementWidth);
+    for (let shift = 0; shift < shifts; shift++) {
+        emitter.instruction('SHL V2', span);
+        emitter.instruction('LD V6, VF', span);
+        emitter.instruction('SHL V3, V3', span);
+        emitter.instruction('ADD V3, V6', span);
+    }
+
+    if (binding.kind === 'arrayParameter') {
+        emitter.instruction(`LDX ${binding.offset}`, span);
+        emitter.instruction('LD V4, V0', span);
+        emitter.instruction(`LDX ${binding.offset + 1}`, span);
+        emitter.instruction('LD V5, V0', span);
+    } else {
+        emitter.addressByte(binding.label, 'high', span);
+        emitter.instruction('LD V4, V0', span);
+        emitter.addressByte(binding.label, 'low', span);
+        emitter.instruction('LD V5, V0', span);
+    }
+
+    emitter.instruction('ADD V5, V2', span);
+    emitter.instruction('LD V6, VF', span);
+    emitter.instruction('ADD V4, V3', span);
+    emitter.instruction('ADD V4, V6', span);
+    emitter.instruction('LD V0, V5', span);
+    emitter.instruction('LD V1, V4', span);
+}
+
+function emitPointerTargetAddress(pointer, fn, emitter, functionLabels, span) {
+    if (pointer.kind === 'UnaryExpression' && pointer.operator === '&') {
+        const indexExpression = pointer.operand;
+        const binding = indexExpression.binding;
+        emitExpression(indexExpression.index, fn, emitter, functionLabels);
+        emitArrayBoundsCheck(indexExpression.index, binding, emitter);
+        emitArrayBase(binding, span, emitter);
+        emitArrayIndexOffset(indexExpression.index, binding.elementWidth, span, emitter);
+        return;
+    }
+
+    if (pointer.kind === 'Identifier' &&
+        pointer.binding.kind === 'pointerParameter') {
+        emitter.instruction(`LDI ${pointer.binding.offset}`, span);
+        return;
+    }
+
+    throw languageError('LANG009', 'Unsupported pointer expression during code generation.', pointer);
+}
+
 function emitArrayAssignment(expression, fn, emitter, functionLabels) {
     const target = expression.left;
     emitExpression(target.index, fn, emitter, functionLabels);
+    if (target.index.type === 'u16') emitter.instruction('PUSH V1', target.index);
     emitter.instruction('PUSH V0', target.index);
     emitExpression(expression.right, fn, emitter, functionLabels);
-    emitter.instruction('PUSH V0', expression.right);
-    emitter.instruction('POP V2', expression);
+    const width = numericType(target.binding.type).bytes;
+    for (let byte = 0; byte < width; byte++) {
+        emitter.instruction(`LD ${registerName(byte + 8)}, V${byte}`, expression.right);
+    }
     emitter.instruction('POP V0', expression);
+    if (target.index.type === 'u16') emitter.instruction('POP V1', expression);
     emitArrayBoundsCheck(target.index, target.binding, emitter);
     emitArrayBase(target.binding, expression, emitter);
-    emitter.instruction('ADD I, V0', expression);
-    emitter.instruction('LD V0, V2', expression);
-    emitter.instruction('LD [I], V0', expression);
+    emitArrayIndexOffset(target.index, target.binding.elementWidth, expression, emitter);
+    emitStoreArrayElement(target.binding, expression, emitter);
+    for (let byte = 0; byte < width; byte++) {
+        emitter.instruction(`LD V${byte}, ${registerName(byte + 8)}`, expression);
+    }
 }
 
 function emitArrayBoundsCheck(index, target, emitter) {
-    if (target.kind !== 'arrayParameter') {
+    if (index.type === 'u16') {
+        emitU16ArrayBoundsCheck(index, target, emitter);
+        return;
+    }
+
+    const hasRuntimeLength = target.kind === 'arrayParameter' || target.type === 'string';
+    if (!hasRuntimeLength) {
         if (target.size > 0xFF || index.kind === 'NumberLiteral' ||
             index.kind === 'CharacterLiteral') return;
 
@@ -469,11 +715,154 @@ function emitU8BoundsCheck(index, size, emitter) {
 }
 
 function emitArrayBase(binding, span, emitter) {
-    if (binding.kind === 'arrayParameter') {
+    if (binding.kind === 'arrayParameter' || binding.type === 'string') {
         emitter.instruction(`LDI ${binding.offset}`, span);
     } else {
         emitter.instruction(`LD I, ${binding.label}`, span);
     }
+}
+
+function emitLoadLocal(binding, span, emitter) {
+    const width = valueTypeWidth(binding.type);
+    if (binding.type === 'string') {
+        for (let byte = 0; byte < width; byte++) {
+            emitter.instruction(`LDX ${binding.offset + byte}`, span);
+            emitter.instruction(`LD ${registerName(byte + 8)}, V0`, span);
+        }
+        for (let byte = 0; byte < width; byte++) {
+            emitter.instruction(`LD V${byte}, ${registerName(byte + 8)}`, span);
+        }
+        return;
+    }
+
+    for (let byte = 0; byte < width; byte++) {
+        emitter.instruction(`LDX ${binding.offset + byte}`, span);
+        const register = width - byte - 1;
+        if (register !== 0) emitter.instruction(`LD V${register}, V0`, span);
+    }
+}
+
+function emitStoreLocal(binding, emitter, span = binding) {
+    const width = valueTypeWidth(binding.type);
+    if (binding.type === 'string') {
+        for (let byte = 0; byte < width; byte++) {
+            emitter.instruction(`LD ${registerName(byte + 8)}, V${byte}`, span);
+        }
+        for (let byte = 0; byte < width; byte++) {
+            emitter.instruction(`LD V0, ${registerName(byte + 8)}`, span);
+            emitter.instruction(`STX ${binding.offset + byte}`, span);
+        }
+        for (let byte = 0; byte < width; byte++) {
+            emitter.instruction(`LD V${byte}, ${registerName(byte + 8)}`, span);
+        }
+        return;
+    }
+
+    if (width === 1) {
+        emitter.instruction(`STX ${binding.offset}`, span);
+        return;
+    }
+
+    for (let byte = 0; byte < width; byte++) {
+        emitter.instruction(`LD ${registerName(byte + 8)}, V${byte}`, span);
+    }
+    for (let byte = 0; byte < width; byte++) {
+        const register = registerName(8 + width - byte - 1);
+        emitter.instruction(`LD V0, ${register}`, span);
+        emitter.instruction(`STX ${binding.offset + byte}`, span);
+    }
+    for (let byte = 0; byte < width; byte++) {
+        emitter.instruction(`LD V${byte}, ${registerName(byte + 8)}`, span);
+    }
+}
+
+function emitArrayLength(binding, span, emitter) {
+    if (binding.kind === 'arrayParameter' || binding.type === 'string') {
+        const lengthOffset = binding.type === 'string'
+            ? binding.offset + 2
+            : binding.lengthOffset;
+        emitter.instruction(`LDX ${lengthOffset}`, span);
+        emitter.instruction('LD V1, V0', span);
+        emitter.instruction(`LDX ${lengthOffset + 1}`, span);
+    } else {
+        emitter.instruction(`LD V0, ${binding.size & 0xFF}`, span);
+        emitter.instruction(`LD V1, ${(binding.size >> 8) & 0xFF}`, span);
+    }
+}
+
+function emitU16ArrayBoundsCheck(index, target, emitter) {
+    const trapLabel = emitter.newLabel();
+    const continueLabel = emitter.newLabel();
+
+    emitter.instruction('LD V2, V0', index);
+    emitter.instruction('LD V3, V1', index);
+    emitArrayLength(target, index, emitter);
+    emitU16Comparison('<', index, emitter, {
+        leftLow: 'V2',
+        leftHigh: 'V3',
+        rightLow: 'V0',
+        rightHigh: 'V1'
+    });
+    emitter.instruction('SNE V0, 0', index);
+    emitter.instruction(`JP ${trapLabel}`, index);
+    emitter.instruction(`JP ${continueLabel}`, index);
+    emitter.label(trapLabel);
+    emitter.instruction('TRAP 9', index);
+    emitter.label(continueLabel);
+    emitter.instruction('LD V0, V2', index);
+    emitter.instruction('LD V1, V3', index);
+}
+
+function emitArrayIndexOffset(index, elementWidth, span, emitter) {
+    const shifts = Math.log2(elementWidth);
+    if (shifts > 0) {
+        if (index.type !== 'u16') emitter.instruction('LD V1, 0', span);
+        for (let shift = 0; shift < shifts; shift++) {
+            emitter.instruction('SHL V0', span);
+            emitter.instruction('LD V6, VF', span);
+            emitter.instruction('SHL V1, V1', span);
+            emitter.instruction('ADD V1, V6', span);
+        }
+    }
+
+    emitter.instruction('ADD I, V0', span);
+    if (index.type !== 'u16') return;
+
+    const loopLabel = emitter.newLabel();
+    const endLabel = emitter.newLabel();
+    emitter.instruction('LD V4, 255', span);
+    emitter.instruction('LD V5, 1', span);
+    emitter.instruction('LD V6, V1', span);
+    emitter.label(loopLabel);
+    emitter.instruction('SNE V6, 0', span);
+    emitter.instruction(`JP ${endLabel}`, span);
+    emitter.instruction('ADD I, V4', span);
+    emitter.instruction('ADD I, V5', span);
+    emitter.instruction('ADD V6, 255', span);
+    emitter.instruction(`JP ${loopLabel}`, span);
+    emitter.label(endLabel);
+}
+
+function emitLoadArrayElement(binding, span, emitter) {
+    const width = binding.type === 'string' ? 1 : numericType(binding.type).bytes;
+    for (let byte = 0; byte < width; byte++) {
+        const register = width - byte - 1;
+        emitter.instruction('LD V0, [I]', span);
+        if (register !== 0) emitter.instruction(`LD V${register}, V0`, span);
+    }
+}
+
+function emitStoreArrayElement(binding, span, emitter) {
+    const width = numericType(binding.type).bytes;
+    for (let byte = 0; byte < width; byte++) {
+        const register = registerName(8 + width - byte - 1);
+        emitter.instruction(`LD V0, ${register}`, span);
+        emitter.instruction('LD [I], V0', span);
+    }
+}
+
+function registerName(index) {
+    return `V${index.toString(16).toUpperCase()}`;
 }
 
 function emitArrayReferenceArgument(binding, span, emitter) {
@@ -532,11 +921,12 @@ function emitVfsCall(expression, emitter) {
     emitStoreRequestArrayField(0, bindings[0], 'address-high', expression, emitter);
     emitStoreRequestArrayField(1, bindings[0], 'address-low', expression, emitter);
     emitStoreRequestArrayField(2, bindings[0], 'length-low', expression, emitter);
-    if (builtin.operation === 2 || builtin.operation === 3) {
-        emitStoreRequestArrayField(3, bindings[1], 'address-high', expression, emitter);
-        emitStoreRequestArrayField(4, bindings[1], 'address-low', expression, emitter);
-        emitStoreRequestArrayField(5, bindings[1], 'length-high', expression, emitter);
-        emitStoreRequestArrayField(6, bindings[1], 'length-low', expression, emitter);
+    if (builtin.bufferParameter !== undefined) {
+        const bufferBinding = bindings[builtin.bufferParameter];
+        emitStoreRequestArrayField(3, bufferBinding, 'address-high', expression, emitter);
+        emitStoreRequestArrayField(4, bufferBinding, 'address-low', expression, emitter);
+        emitStoreRequestArrayField(5, bufferBinding, 'length-high', expression, emitter);
+        emitStoreRequestArrayField(6, bufferBinding, 'length-low', expression, emitter);
     }
 
     emitter.instruction('LD I, __VFS_REQUEST', expression);
@@ -552,6 +942,129 @@ function emitVfsCall(expression, emitter) {
     emitter.label(invalidLabel);
     emitter.instruction('LD V0, 2', expression);
     emitter.label(endLabel);
+}
+
+function emitScreenCall(expression, emitter, functionLabels, fn) {
+    const builtin = expression.function;
+    if (builtin.name === 'clear') {
+        emitter.instruction('CLS', expression);
+        return;
+    }
+
+    const scalarArguments = expression.arguments
+        .map((argument, index) => ({ argument, index }))
+        .filter(({ index }) => !builtin.parameters[index].isArray);
+    for (const { argument } of scalarArguments) {
+        emitExpression(argument, fn, emitter, functionLabels);
+        emitter.instruction('PUSH V0', argument);
+    }
+
+    const registers = ['V8', 'V9', 'VA'];
+    for (let index = scalarArguments.length - 1; index >= 0; index--) {
+        emitter.instruction(`POP ${registers[index]}`, expression);
+    }
+
+    if (builtin.name === 'draw_hex_digit') {
+        emitter.instruction('LD V0, V8', expression);
+        emitter.instruction('LD V1, V9', expression);
+        emitter.instruction('LD F, VA', expression);
+        emitter.instruction('DRW V0, V1, 5', expression);
+        emitter.instruction('LD V0, VF', expression);
+        return;
+    }
+
+    if (builtin.name !== 'draw_sprite') {
+        throw languageError('LANG009', `Unknown screen operation "${builtin.name}".`, expression);
+    }
+
+    const sprite = expression.arguments[2].arrayBinding;
+    const heightRegister = registers[2];
+    emitScreenSpriteLengthCheck(sprite, heightRegister, expression, emitter);
+    emitArrayBase(sprite, expression, emitter);
+
+    const endLabel = emitter.newLabel();
+    const heightLabels = Array.from({ length: 16 }, () => emitter.newLabel());
+    for (let height = 1; height <= 15; height++) {
+        emitter.instruction(`SNE ${heightRegister}, ${height}`, expression);
+        emitter.instruction(`JP ${heightLabels[height]}`, expression);
+    }
+    emitter.instruction('LD V0, 0', expression);
+    emitter.instruction(`JP ${endLabel}`, expression);
+
+    for (let height = 1; height <= 15; height++) {
+        emitter.label(heightLabels[height]);
+        emitter.instruction('LD V0, V8', expression);
+        emitter.instruction('LD V1, V9', expression);
+        emitter.instruction(`DRW V0, V1, ${height}`, expression);
+        emitter.instruction('LD V0, VF', expression);
+        emitter.instruction(`JP ${endLabel}`, expression);
+    }
+    emitter.label(endLabel);
+}
+
+function emitKeypadCall(expression, emitter, functionLabels, fn) {
+    if (expression.function.name === 'wait_for_key') {
+        emitter.instruction('LD V0, K', expression);
+        return;
+    }
+
+    if (expression.function.name !== 'is_pressed') {
+        throw languageError('LANG009',
+            `Unknown keypad operation "${expression.function.name}".`, expression);
+    }
+
+    emitExpression(expression.arguments[0], fn, emitter, functionLabels);
+    const notPressedLabel = emitter.newLabel();
+    emitter.instruction('LD V1, 0', expression);
+    emitter.instruction('SKP V0', expression);
+    emitter.instruction(`JP ${notPressedLabel}`, expression);
+    emitter.instruction('LD V1, 1', expression);
+    emitter.label(notPressedLabel);
+    emitter.instruction('LD V0, V1', expression);
+}
+
+function emitTimerCall(expression, emitter, functionLabels, fn) {
+    switch (expression.function.name) {
+        case 'get_delay':
+            emitter.instruction('LD V0, DT', expression);
+            return;
+        case 'set_delay':
+        case 'set_sound':
+            emitExpression(expression.arguments[0], fn, emitter, functionLabels);
+            emitter.instruction(
+                `LD ${expression.function.name === 'set_delay' ? 'DT' : 'ST'}, V0`,
+                expression
+            );
+            return;
+        default:
+            throw languageError('LANG009',
+                `Unknown timer operation "${expression.function.name}".`, expression);
+    }
+}
+
+function emitScreenSpriteLengthCheck(binding, heightRegister, span, emitter) {
+    const checkLowLabel = emitter.newLabel();
+    const checkGreaterLabel = emitter.newLabel();
+    const invalidLabel = emitter.newLabel();
+    const validLabel = emitter.newLabel();
+
+    emitArrayLength(binding, span, emitter);
+    emitter.instruction('SNE V1, 0', span);
+    emitter.instruction(`JP ${checkLowLabel}`, span);
+    emitter.instruction(`JP ${validLabel}`, span);
+    emitter.label(checkLowLabel);
+    emitter.instruction(`LD V2, ${heightRegister}`, span);
+    emitter.instruction('SE V0, V2', span);
+    emitter.instruction(`JP ${checkGreaterLabel}`, span);
+    emitter.instruction(`JP ${validLabel}`, span);
+    emitter.label(checkGreaterLabel);
+    emitter.instruction('SUB V0, V2', span);
+    emitter.instruction('SNE VF, 0', span);
+    emitter.instruction(`JP ${invalidLabel}`, span);
+    emitter.instruction(`JP ${validLabel}`, span);
+    emitter.label(invalidLabel);
+    emitter.instruction('TRAP 9', span);
+    emitter.label(validLabel);
 }
 
 function emitArrayLengthGuard(binding, parameter, invalidLabel, emitter, span) {
@@ -678,59 +1191,104 @@ function emitBinaryExpression(expression, fn, emitter, functionLabels) {
         return;
     }
 
-    emitExpression(expression.left, fn, emitter, functionLabels);
-    emitter.instruction('PUSH V0', expression.left);
-    emitExpression(expression.right, fn, emitter, functionLabels);
-    emitter.instruction('POP V1', expression);
-
-    switch (operator) {
-        case '+':
-            emitter.instruction('ADD V0, V1', expression);
-            return;
-        case '-':
-            emitter.instruction('SUB V1, V0', expression);
-            emitter.instruction('LD V0, V1', expression);
-            return;
-        case '*':
-            emitter.instruction('MUL V0, V1', expression);
-            return;
-        case '/':
-            emitter.instruction('DIV V1, V0', expression);
-            emitter.instruction('LD V0, V1', expression);
-            return;
-        case '%':
-            emitter.instruction('REM V1, V0', expression);
-            emitter.instruction('LD V0, V1', expression);
-            return;
-        case '<':
-            emitter.instruction('SUBN V1, V0', expression);
-            emitter.instruction('LD V0, VF', expression);
-            return;
-        case '>':
-            emitter.instruction('SUB V1, V0', expression);
-            emitter.instruction('LD V0, VF', expression);
-            return;
-        case '<=':
-            emitter.instruction('SUB V1, V0', expression);
-            emitInverseFlag(expression, emitter);
-            return;
-        case '>=':
-            emitter.instruction('SUBN V1, V0', expression);
-            emitInverseFlag(expression, emitter);
-            return;
-        case '==':
-        case '!=':
-            emitEquality(operator, expression, emitter);
-            return;
-        default:
-            throw languageError('LANG009', `Cannot generate operator "${operator}".`, expression);
+    const type = expression.operandType ?? expression.type;
+    if (type === 'bool') {
+        emitExpression(expression.left, fn, emitter, functionLabels);
+        emitter.instruction('PUSH V0', expression.left);
+        emitExpression(expression.right, fn, emitter, functionLabels);
+        emitter.instruction('POP V1', expression);
+        emitEquality(operator, expression, emitter);
+        return;
     }
+
+    const width = numericType(type).bytes;
+    emitExpression(expression.left, fn, emitter, functionLabels);
+    for (let byte = width - 1; byte >= 0; byte--) {
+        emitter.instruction(`PUSH V${byte}`, expression.left);
+    }
+    emitExpression(expression.right, fn, emitter, functionLabels);
+    for (let byte = 0; byte < width; byte++) {
+        emitter.instruction(`LD V${byte + 4}, V${byte}`, expression.right);
+    }
+    for (let byte = 0; byte < width; byte++) {
+        emitter.instruction(`POP V${byte}`, expression);
+    }
+    const operation = {
+        '+': 'ADD',
+        '-': 'SUB',
+        '*': 'MUL',
+        '/': 'DIV',
+        '%': 'REM',
+        '&': 'AND',
+        '|': 'OR',
+        '^': 'XOR',
+        '<<': 'SHL',
+        '>>': 'SHR',
+        '<': 'LT',
+        '>': 'GT',
+        '<=': 'LE',
+        '>=': 'GE',
+        '==': 'EQ',
+        '!=': 'NE'
+    }[operator];
+    if (!operation) {
+        throw languageError('LANG009', `Cannot generate operator "${operator}".`, expression);
+    }
+    emitter.instruction(`NUM ${operation} ${type}`, expression);
 }
 
-function emitInverseFlag(expression, emitter) {
-    emitter.instruction('LD V0, 1', expression);
-    emitter.instruction('SE VF, 0', expression);
-    emitter.instruction('LD V0, 0', expression);
+function emitU16Comparison(operator, span, emitter, registers = {}) {
+    const leftLow = registers.leftLow ?? 'V0';
+    const leftHigh = registers.leftHigh ?? 'V1';
+    const rightLow = registers.rightLow ?? 'V2';
+    const rightHigh = registers.rightHigh ?? 'V3';
+    const lessLabel = emitter.newLabel();
+    const equalLabel = emitter.newLabel();
+    const greaterLabel = emitter.newLabel();
+    const highEqualLabel = emitter.newLabel();
+    const endLabel = emitter.newLabel();
+
+    emitter.instruction(`SNE ${leftHigh}, ${rightHigh}`, span);
+    emitter.instruction(`JP ${highEqualLabel}`, span);
+    emitter.instruction(`LD V4, ${leftHigh}`, span);
+    emitter.instruction(`LD V5, ${rightHigh}`, span);
+    emitter.instruction('SUBN V4, V5', span);
+    emitter.instruction('SNE VF, 0', span);
+    emitter.instruction(`JP ${greaterLabel}`, span);
+    emitter.instruction(`JP ${lessLabel}`, span);
+
+    emitter.label(highEqualLabel);
+    emitter.instruction(`SNE ${leftLow}, ${rightLow}`, span);
+    emitter.instruction(`JP ${equalLabel}`, span);
+    emitter.instruction(`LD V4, ${leftLow}`, span);
+    emitter.instruction(`LD V5, ${rightLow}`, span);
+    emitter.instruction('SUBN V4, V5', span);
+    emitter.instruction('SNE VF, 0', span);
+    emitter.instruction(`JP ${greaterLabel}`, span);
+    emitter.instruction(`JP ${lessLabel}`, span);
+
+    const resultFor = (comparison) => {
+        switch (operator) {
+            case '<': return comparison === 'less';
+            case '>': return comparison === 'greater';
+            case '<=': return comparison !== 'greater';
+            case '>=': return comparison !== 'less';
+            case '==': return comparison === 'equal';
+            case '!=': return comparison !== 'equal';
+            default: return false;
+        }
+    };
+
+    for (const [label, comparison] of [
+        [lessLabel, 'less'],
+        [equalLabel, 'equal'],
+        [greaterLabel, 'greater']
+    ]) {
+        emitter.label(label);
+        emitter.instruction(`LD V0, ${resultFor(comparison) ? 1 : 0}`, span);
+        emitter.instruction(`JP ${endLabel}`, span);
+    }
+    emitter.label(endLabel);
 }
 
 function emitEquality(operator, expression, emitter) {

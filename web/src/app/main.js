@@ -13,16 +13,24 @@ import { DiskUiManager } from '../ui/disk_ui.js';
 import { EmulatorMonitor } from '../ui/emulator_monitor.js';
 import { EditorManager } from '../ui/editor_manager.js';
 import { MemoryMapView } from '../ui/memory_map_view.js';
+
+export function createModuleResolver(disk, standardLibrarySources) {
+    return (filename) =>
+        disk.readFile(filename) ?? standardLibrarySources.get(filename) ?? null;
+}
+
 export async function startApplication({
     documentRef,
     windowRef,
     logger = console,
     confirmDelete = windowRef.confirm.bind(windowRef),
-    showAlert = windowRef.alert.bind(windowRef)
+    showAlert = windowRef.alert.bind(windowRef),
+    onRestoreFromStore
 }) {
     if (!documentRef.getElementById('app-grid')) return;
 
-    const [module, database] = await Promise.all([
+    const [{ loadBundledStandardLibrary }, module, database] = await Promise.all([
+        import('../compiler/bundled_standard_library.js'),
         loadWasmModule({
             documentRef,
             globalObject: windowRef,
@@ -30,6 +38,8 @@ export async function startApplication({
         }),
         IndexedDbStore.open({ indexedDBRef: windowRef.indexedDB })
     ]);
+
+    const standardLibrarySources = loadBundledStandardLibrary();
 
     const storage = new StorageBridge({
         wasmModule: module,
@@ -41,7 +51,10 @@ export async function startApplication({
         clearIntervalRef: windowRef.clearInterval.bind(windowRef)
     });
     await storage.init();
-    module._vfs_init();
+    const diskInitStatus = module._vfs_init();
+    if (diskInitStatus < 0) {
+        throw new Error('The saved virtual disk is damaged or uses an unsupported format.');
+    }
 
     const disk = new VirtualDisk(module, { logger });
     if (!disk.getFilesList().some(({ name }) => name.toLowerCase() === 'pong.ch8')) {
@@ -49,6 +62,7 @@ export async function startApplication({
     }
     const core = new Chip8Core(module, asmToBin);
     core.init();
+    const emulatorScreen = documentRef.getElementById('emulator-screen');
     const editor = documentRef.getElementById('asm-editor');
     const status = documentRef.getElementById('asm-status');
     const editorManager = new EditorManager({
@@ -79,12 +93,14 @@ export async function startApplication({
         display,
         monitor,
         memoryMap,
+        isEmulatorVisible: () => !emulatorScreen.hidden,
+        areDiagnosticsVisible: () => !emulatorScreen.hidden && emulatorScreen.dataset.mode === 'developer',
         scheduler: {
             now: () => windowRef.performance.now(),
             requestFrame: (callback) => windowRef.requestAnimationFrame(callback)
         },
         logger,
-        moduleResolver: (filename) => disk.readFile(filename),
+        moduleResolver: createModuleResolver(disk, standardLibrarySources),
         onRuntimeFault: ({ fault, pc, source }) => {
             const faultNames = {
                 1: 'Stack overflow',
@@ -136,10 +152,11 @@ export async function startApplication({
             documentRef.getElementById('asm-filename').value = filename;
             editor.dispatchEvent(new windowRef.Event('input'));
         },
-        onRunRom: (rom) => {
+        onRunRom: (rom, _filename, metadata) => {
             emulator.reset();
-            emulator.loadRom(rom);
-        }
+            emulator.loadRom(rom, metadata?.options ?? {});
+        },
+        onRestoreFromStore
     });
     refreshDisk();
 

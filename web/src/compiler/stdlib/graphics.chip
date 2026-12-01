@@ -1,0 +1,20 @@
+import screen;
+
+pub fn clear() {
+    screen.clear();
+    return;
+}
+
+pub fn u8 draw_sprite(x: u8, y: u8, sprite: u8[], height: u4) {
+    return screen.draw_sprite(x, y, sprite, height);
+}
+
+pub fn u8 draw_hex_digit(x: u8, y: u8, digit: u4) {
+    return screen.draw_hex_digit(x, y, digit);
+}
+
+pub fn draw_hex_byte(x: u8, y: u8, value: u8) {
+    draw_hex_digit(x, y, (value >> 4) as u4);
+    draw_hex_digit(x + 5, y, value as u4);
+    return;
+}

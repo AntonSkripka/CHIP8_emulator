@@ -14,7 +14,7 @@ Makes exactly the requested shell screen visible and moves focus to the appropri
 
 ## Deep explanation
 
-When changing screens it resets page scroll, records the new screen name and toggles `hidden` across the cached screen list. It then places focus on the menu item, selected theme option or emulator title for the supported destinations.
+When changing screens it resets page scroll, records the new screen name and toggles `hidden` across the cached screen list. It then places focus on the menu item, selected theme option or emulator title for the supported destinations. Opening settings also refreshes GIF radio checked/selection state with `updateGifColorOptions()`.
 
 ## Potential weak points
 

@@ -4,13 +4,16 @@
 
 ## Responsibility
 
-Defines the CHIP-8 state layout, memory/display constants, fault and VFS status codes, and the runtime API declarations. The file defines types/constants and declarations; function behavior is specified by the implementation pages linked below.
+Defines the CHIP-8 state layout, memory/display constants, runtime fault codes, VFS operation/status codes including metadata operations and corruption, and runtime API declarations for batch execution and diagnostics.
 
 ## Functions in this file
 
 - [`get_execution_fault`](../chip8-c/get-execution-fault.md)
 - [`set_chip8_dev_mode`](../chip8-c/set-chip8-dev-mode.md)
 - [`set_memory_readonly_range`](../chip8-c/set-memory-readonly-range.md)
+- [`run_steps`](../chip8-c/run-steps.md)
+- [`get_fault_pc`](../chip8-c/get-fault-pc.md)
+- [`get_sound_timer`](../chip8-c/get-sound-timer.md)
 
 ## Terminology
 

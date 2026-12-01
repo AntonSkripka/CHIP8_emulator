@@ -729,8 +729,23 @@ textarea:focus-visible,
 }
 
 .file-info {
+    display: grid;
+    gap: 3px;
     overflow-wrap: anywhere;
     color: var(--text-color);
+}
+
+.file-integrity {
+    color: var(--muted-color);
+    font-size: 0.75em;
+}
+
+.file-item.is-corrupt {
+    border-color: #ff6666;
+}
+
+.file-item.is-corrupt .file-integrity {
+    color: #ff6666;
 }
 
 .file-actions {
@@ -739,7 +754,8 @@ textarea:focus-visible,
 }
 
 .run-file-btn,
-.delete-file-btn {
+.delete-file-btn,
+.restore-file-btn {
     padding: 2px 7px;
     border: 1px solid var(--border-color);
     background: var(--surface-color);
@@ -750,6 +766,26 @@ textarea:focus-visible,
 
 .run-file-btn {
     color: var(--accent-color);
+}
+
+.run-file-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+.restore-file-btn {
+    color: #ffcc66;
+}
+
+.restore-file-btn:hover {
+    border-color: #ffcc66;
+    background: #ffcc66;
+    color: var(--background-color);
+}
+
+.restore-file-btn:disabled {
+    cursor: wait;
+    opacity: 0.65;
 }
 
 .run-file-btn:hover {

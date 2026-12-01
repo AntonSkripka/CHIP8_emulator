@@ -1,0 +1,57 @@
+{
+  "runtime": "Node v22.16.0 / WebAssembly",
+  "framesPerCandidate": 90,
+  "warmupFrames": 12,
+  "frameBudgetMs": 16.666666666666668,
+  "maxSearchTickrate": 100000,
+  "scenarios": [
+    {
+      "scenario": "A: compute, memory and call stack",
+      "tickrate": 65588,
+      "avgFrameTimeMs": 15.58370810000019,
+      "p95FrameTimeMs": 15.892517000000225,
+      "p99FrameTimeMs": 16.5932329999996,
+      "overBudgetFrames": 0,
+      "measuredWasmMs": 698.8005599941389,
+      "measuredJsUiMs": 703.7331690058782,
+      "wasmCalls": 17708940,
+      "instructionCount": 5902920,
+      "effectiveIps": 3935280,
+      "timerTicks": 90,
+      "deterministic": true,
+      "stable": true
+    },
+    {
+      "scenario": "B: frequent sprite drawing",
+      "tickrate": 61824,
+      "avgFrameTimeMs": 15.421121144444946,
+      "p95FrameTimeMs": 15.819280999996408,
+      "p99FrameTimeMs": 16.307988000000478,
+      "overBudgetFrames": 0,
+      "measuredWasmMs": 717.7721820013539,
+      "measuredJsUiMs": 670.1287209986913,
+      "wasmCalls": 16692660,
+      "instructionCount": 5564160,
+      "effectiveIps": 3709440,
+      "timerTicks": 90,
+      "deterministic": true,
+      "stable": true
+    },
+    {
+      "scenario": "C: compute with diagnostic panels",
+      "tickrate": 40435,
+      "avgFrameTimeMs": 13.469216900000335,
+      "p95FrameTimeMs": 14.065837999994983,
+      "p99FrameTimeMs": 15.29757100000279,
+      "overBudgetFrames": 0,
+      "measuredWasmMs": 603.53355201667,
+      "measuredJsUiMs": 608.6959689833602,
+      "wasmCalls": 14557320,
+      "instructionCount": 3639150,
+      "effectiveIps": 2426100,
+      "timerTicks": 90,
+      "deterministic": true,
+      "stable": true
+    }
+  ]
+}

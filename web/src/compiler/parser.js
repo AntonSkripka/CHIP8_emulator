@@ -1,14 +1,22 @@
 import { languageError } from './errors.js';
+import { isNumericType } from '../numeric_types.js';
+import { isScalarType, isValueType } from './types.js';
 
 const BINARY_PRECEDENCE = new Map([
     ['=', 1],
     ['||', 2],
     ['&&', 3],
-    ['==', 4], ['!=', 4],
-    ['<', 5], ['>', 5], ['<=', 5], ['>=', 5],
-    ['+', 6], ['-', 6],
-    ['*', 7], ['/', 7], ['%', 7]
+    ['|', 4],
+    ['^', 5],
+    ['&', 6],
+    ['==', 7], ['!=', 7],
+    ['<', 8], ['>', 8], ['<=', 8], ['>=', 8],
+    ['<<', 9], ['>>', 9],
+    ['+', 10], ['-', 10],
+    ['*', 11], ['/', 11], ['%', 11]
 ]);
+
+const CAST_PRECEDENCE = 12;
 
 export class Parser {
     constructor(tokens) {
@@ -84,9 +92,9 @@ export class Parser {
 
     parseDataDeclaration(exported = false) {
         const section = this.consume();
-        const type = this.expectIdentifier('Expected data type "u8".');
-        if (type.value !== 'u8') {
-            throw languageError('LANG002', 'Static data objects must have type u8.', type);
+        const type = this.expectIdentifier('Expected a numeric data type.');
+        if (!isNumericType(type.value)) {
+            throw languageError('LANG002', 'Static data objects must have a numeric type.', type);
         }
 
         const name = this.expectIdentifier('Expected a data object name.');
@@ -109,14 +117,21 @@ export class Parser {
             values = [];
             if (!this.at(']')) {
                 do {
+                    let sign = 1;
+                    if (this.at('-')) {
+                        this.consume();
+                        sign = -1;
+                    }
                     const value = this.current();
-                    if (value.kind !== 'number' && value.kind !== 'character') {
-                        throw languageError('LANG001', 'Data initializers must be u8 or character literals.', value);
+                    if ((value.kind !== 'number' && value.kind !== 'character') ||
+                        (sign < 0 && value.kind !== 'number')) {
+                        throw languageError('LANG001',
+                            'Data initializers must be integer or character literals.', value);
                     }
                     this.consume();
                     values.push({
                         kind: value.kind === 'number' ? 'NumberLiteral' : 'CharacterLiteral',
-                        value: value.value,
+                        value: sign * value.value,
                         span: value.span
                     });
                     if (!this.at(',')) break;
@@ -144,9 +159,8 @@ export class Parser {
     parseFunction(exported = false) {
         const start = this.expect('fn');
         let returnType = 'void';
-        if (this.at('u8')) {
-            this.consume();
-            returnType = 'u8';
+        if (isScalarType(this.current().value)) {
+            returnType = this.consume().value;
         }
 
         const name = this.expectIdentifier('Expected a function name.');
@@ -157,21 +171,41 @@ export class Parser {
                 const mutable = this.at('mut') ? this.consume() : null;
                 const parameterName = this.expectIdentifier('Expected a parameter name.');
                 this.expect(':');
-                const parameterType = this.expectIdentifier('Expected parameter type "u8".');
-                if (parameterType.value !== 'u8') {
-                    throw languageError('LANG002', 'Function parameters must have type u8.', parameterType);
+                const isPointer = this.at('*');
+                if (isPointer) this.consume();
+                const parameterType = this.expectIdentifier('Expected a value parameter type.');
+                if (isPointer && !isNumericType(parameterType.value)) {
+                    throw languageError('LANG002',
+                        'Pointers must point to a numeric type.',
+                        parameterType);
+                }
+                if (!isPointer && !isValueType(parameterType.value)) {
+                    throw languageError('LANG002',
+                        'Function parameters must have a numeric, bool, or string type.',
+                        parameterType);
                 }
                 const isArray = this.at('[');
                 if (isArray) {
                     this.consume();
                     this.expect(']');
-                } else if (mutable) {
+                    if (isPointer) {
+                        throw languageError('LANG009',
+                            'Pointer-to-array parameters are not supported in the MVP.',
+                            parameterType);
+                    }
+                    if (!isNumericType(parameterType.value)) {
+                        throw languageError('LANG002',
+                            'Only numeric types can be used as array parameters.',
+                            parameterType);
+                    }
+                } else if (mutable && !isPointer) {
                     throw languageError('LANG001', '"mut" is only valid for array parameters.', mutable);
                 }
                 parameters.push({
                     name: parameterName.value,
                     type: parameterType.value,
                     isArray,
+                    isPointer,
                     mutable: Boolean(mutable),
                     span: parameterName.span
                 });
@@ -206,7 +240,7 @@ export class Parser {
         const token = this.current();
         if (this.at('{')) return this.parseBlock();
 
-        if (this.at('u8') || this.at('bool')) {
+        if (isValueType(this.current().value)) {
             const type = this.consume();
             const name = this.expectIdentifier('Expected a variable name.');
             this.expect('=', 'Variable declarations require an initializer.');
@@ -261,6 +295,20 @@ export class Parser {
         let left = this.parseUnary();
 
         while (true) {
+            if (this.at('as') && CAST_PRECEDENCE >= minimumPrecedence) {
+                const cast = this.consume();
+                const targetType = this.expectIdentifier('Expected a numeric type after "as".');
+                if (!isNumericType(targetType.value)) {
+                    throw languageError('LANG002', 'Cast target must be a numeric type.', targetType);
+                }
+                left = {
+                    kind: 'CastExpression',
+                    expression: left,
+                    targetType: targetType.value,
+                    span: cast.span
+                };
+                continue;
+            }
             const operator = this.current().value;
             const precedence = BINARY_PRECEDENCE.get(operator);
             if (precedence === undefined || precedence < minimumPrecedence) break;
@@ -279,7 +327,7 @@ export class Parser {
     }
 
     parseUnary() {
-        if (this.at('!') || this.at('-')) {
+        if (this.at('!') || this.at('-') || this.at('~') || this.at('&') || this.at('*')) {
             const operator = this.consume();
             return {
                 kind: 'UnaryExpression',
@@ -301,6 +349,11 @@ export class Parser {
         if (token.kind === 'character') {
             this.consume();
             return { kind: 'CharacterLiteral', value: token.value, span: token.span };
+        }
+
+        if (token.kind === 'string') {
+            this.consume();
+            return { kind: 'StringLiteral', bytes: token.bytes, span: token.span };
         }
 
         if (token.kind === 'identifier') {

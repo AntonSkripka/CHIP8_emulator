@@ -6,12 +6,13 @@ Virtual-disk list, delete confirmation, and source-versus-ROM file actions.
 
 ## Detailed flow
 
-The class treats the injected disk as the source of truth. `refresh` replaces the file-list markup from disk snapshots and attaches per-item actions. Delete requires confirmation and only refreshes after a successful deletion. `handleFileAction` classifies `.asm` and `.chip` case-insensitively; source is decoded as text and passed to `onLoadSource`, while other bytes are passed to `onRunRom`.
+The virtual disk is the source of truth. `refresh` rebuilds rows, asynchronously checks each file's CRC/Merkle integrity, disables execution for corrupt or unverifiable data, and exposes restoration only for corrupted catalogue ROMs with a trusted slug. A refresh generation prevents late checks from updating replaced rows. Deletion requires confirmation. `handleFileAction` reads metadata-aware content, reports integrity failures, sends `.asm`/`.chip` text to `onLoadSource`, and sends other bytes plus metadata to `onRunRom`.
 
 ## Function/component pages
 
 - [`constructor`](./functions/constructor.md)
 - [`refresh`](./functions/refresh.md)
+- [`formatCorruptStatus`](./functions/formatcorruptstatus.md)
 - [`handleFileAction`](./functions/handlefileaction.md)
 
 ## Dependencies and exact paths

@@ -6,7 +6,7 @@ Owns the CHIP-8 machine state, instruction execution, runtime controls, and the 
 
 ## Operation and data flow
 
-`init` prepares the global `instance`; a caller loads bytes and steps the machine with `step`. The runtime updates display, keypad, timers, registers, and memory. Extended arithmetic calls `math_core`; stack opcodes call `stack`; the development syscall delegates file operations to `vfs`.
+`init` prepares the global `instance`; callers load bytes and use `step` or bounded `run_steps` batches. A batch returns packed status and executed-step count, stopping at a runtime fault or configured exit PC. The runtime exposes fault-PC and stack-state diagnostics and optimizes timer advancement during batches. Extended arithmetic calls `math_core` or the typed `numeric_alu`; stack opcodes call `stack`; the development syscall delegates file operations to `vfs`.
 
 ## Source files
 

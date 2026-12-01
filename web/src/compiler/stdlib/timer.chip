@@ -1,0 +1,23 @@
+import timers;
+
+pub fn u8 get_delay() {
+    return timers.get_delay();
+}
+
+pub fn set_delay(value: u8) {
+    timers.set_delay(value);
+    return;
+}
+
+pub fn set_sound(value: u8) {
+    timers.set_sound(value);
+    return;
+}
+
+pub fn wait(ticks: u8) {
+    timers.set_delay(ticks);
+    while (timers.get_delay() != 0) {
+        ;
+    }
+    return;
+}

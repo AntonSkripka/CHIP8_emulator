@@ -1,5 +1,22 @@
 import { DEFAULT_PONG_ROM } from './default_rom.js';
 import { compile } from '../compiler/compiler.js';
+import { RUN_STEPS_STATUS } from './emulator_core.js';
+
+const FRAME_INTERVAL_MS = 1000 / 60;
+const MAX_CATCH_UP_FRAMES = 2;
+const CLOCK_EPSILON = 0.000001;
+const FAULT_MESSAGES = {
+    1: 'Stack overflow; execution has been halted.',
+    2: 'Stack underflow; execution has been halted.',
+    3: 'Stack overflow; execution has been halted.',
+    4: 'Call stack underflow; execution has been halted.',
+    5: 'Division by zero; execution has been halted.',
+    6: 'Stack Underflow; execution has been halted.',
+    7: 'Invalid Stack Frame; execution has been halted.',
+    8: 'Invalid instruction; execution has been halted.',
+    9: 'Memory bounds violation; execution has been halted.',
+    10: 'Write to read-only memory; execution has been halted.'
+};
 
 export class Chip8Emulator {
     constructor({
@@ -11,7 +28,9 @@ export class Chip8Emulator {
         logger = console,
         moduleResolver = null,
         onRuntimeFault = null,
-        onProgramExit = null
+        onProgramExit = null,
+        isEmulatorVisible = () => true,
+        areDiagnosticsVisible = () => true
     }) {
         this.core = core;
         this.display = display;
@@ -22,73 +41,113 @@ export class Chip8Emulator {
         this.moduleResolver = moduleResolver;
         this.onRuntimeFault = onRuntimeFault;
         this.onProgramExit = onProgramExit;
+        this.isEmulatorVisible = isEmulatorVisible;
+        this.areDiagnosticsVisible = areDiagnosticsVisible;
         this.tickrate = 20;
         this.executionStopped = false;
         this.lastCompiledProgram = null;
+        this.started = false;
 
         this.loadDefaultPong();
         this.monitor.updateStackUI();
     }
 
     start() {
-        let lastTimerUpdate = this.scheduler.now();
-        let lastInstructionTime = this.scheduler.now();
-        const timerInterval = 1000 / 60;
+        if (this.started) return;
+        this.started = true;
+
+        let lastFrameTime = this.scheduler.now();
+        let instructionAccumulator = 0;
+        let timerAccumulator = 0;
 
         const frame = (timestamp) => {
-            const instructionInterval = 1000 / (this.tickrate * 60);
-            if (timestamp - lastInstructionTime > 100) {
-                lastInstructionTime = timestamp - instructionInterval;
+            const rawElapsed = Math.max(0, timestamp - lastFrameTime);
+            lastFrameTime = timestamp;
+
+            if (!this.isEmulatorVisible()) {
+                instructionAccumulator = 0;
+                timerAccumulator = 0;
+                this.scheduler.requestFrame(frame);
+                return;
             }
 
-            while (!this.executionStopped &&
-                timestamp - lastInstructionTime + 0.000001 >= instructionInterval) {
-                const instructionPc = this.core.getPC();
-                this.core.step();
-                const executionFault = this.core.getExecutionFault();
-                if (executionFault !== 0) {
-                    const messages = {
-                        1: 'Stack overflow; execution has been halted.',
-                        2: 'Stack underflow; execution has been halted.',
-                        3: 'Stack overflow; execution has been halted.',
-                        4: 'Call stack underflow; execution has been halted.',
-                        5: 'Division by zero; execution has been halted.',
-                        6: 'Stack Underflow; execution has been halted.',
-                        7: 'Invalid Stack Frame; execution has been halted.',
-                        8: 'Invalid instruction; execution has been halted.',
-                        9: 'Memory bounds violation; execution has been halted.',
-                        10: 'Write to read-only memory; execution has been halted.'
-                    };
-                    const message = messages[executionFault] ??
-                        `Unknown execution fault ${executionFault}; execution has been halted.`;
-                    const source = this.findSourceLocation(instructionPc);
-                    const sourceSuffix = source ? ` at ${source.line}:${source.column}` : '';
-                    this.logger.error(`Runtime Error: ${message} at PC=0x${instructionPc
-                        .toString(16).toUpperCase().padStart(3, '0')}${sourceSuffix}`);
-                    this.onRuntimeFault?.({ fault: executionFault, pc: instructionPc, source });
-                    this.executionStopped = true;
-                } else if (this.lastCompiledProgram &&
-                    this.core.getPC() === this.lastCompiledProgram.symbols.__exit) {
-                    this.executionStopped = true;
-                    const registers = this.core.getVRegistersView();
-                    this.onProgramExit?.({ exitCode: registers?.[0] ?? null });
+            const elapsed = Math.min(rawElapsed, FRAME_INTERVAL_MS * MAX_CATCH_UP_FRAMES);
+            const maxSteps = Math.max(1, this.tickrate * MAX_CATCH_UP_FRAMES);
+            instructionAccumulator += (elapsed * this.tickrate) / FRAME_INTERVAL_MS;
+            let stepsDue = Math.floor(instructionAccumulator + CLOCK_EPSILON);
+            if (stepsDue > maxSteps) {
+                stepsDue = maxSteps;
+                instructionAccumulator = 0;
+            } else {
+                instructionAccumulator -= stepsDue;
+            }
+
+            if (this.executionStopped) instructionAccumulator = 0;
+            if (!this.executionStopped && stepsDue > 0) {
+                const exitPc = this.lastCompiledProgram?.symbols.__exit ?? 0xFFFF;
+                const status = this.core.runSteps?.(stepsDue, exitPc) ?? null;
+
+                if (status === RUN_STEPS_STATUS.FAULT) {
+                    this.reportRuntimeFault(
+                        this.core.getExecutionFault(),
+                        this.core.getFaultPC()
+                    );
+                } else if (status === RUN_STEPS_STATUS.EXIT) {
+                    this.reportProgramExit();
+                } else if (status === null) {
+                    this.runStepsWithFallback(stepsDue, exitPc);
                 }
+            }
+
+            timerAccumulator += elapsed;
+            let timerTicks = Math.floor((timerAccumulator + CLOCK_EPSILON) / FRAME_INTERVAL_MS);
+            if (timerTicks > MAX_CATCH_UP_FRAMES) timerTicks = MAX_CATCH_UP_FRAMES;
+            timerAccumulator -= timerTicks * FRAME_INTERVAL_MS;
+            if (timerTicks > 0) this.core.updateTimers(timerTicks);
+
+            if (this.isEmulatorVisible()) this.display.render();
+            if (this.areDiagnosticsVisible()) {
+                this.monitor.updateDebug();
                 this.monitor.updateStackUI();
-                lastInstructionTime += instructionInterval;
+                this.memoryMap.draw();
             }
-
-            while (timestamp - lastTimerUpdate + 0.000001 >= timerInterval) {
-                this.core.updateTimers();
-                lastTimerUpdate += timerInterval;
-            }
-
-            this.display.render();
-            this.monitor.updateDebug();
-            this.memoryMap.draw();
             this.scheduler.requestFrame(frame);
         };
 
         this.scheduler.requestFrame(frame);
+    }
+
+    runStepsWithFallback(maxSteps, exitPc) {
+        for (let count = 0; count < maxSteps; count++) {
+            const instructionPc = this.core.getPC();
+            this.core.step();
+            const executionFault = this.core.getExecutionFault();
+            if (executionFault !== 0) {
+                this.reportRuntimeFault(executionFault, instructionPc);
+                return;
+            }
+            if (exitPc !== 0xFFFF && this.core.getPC() === exitPc) {
+                this.reportProgramExit();
+                return;
+            }
+        }
+    }
+
+    reportRuntimeFault(executionFault, instructionPc) {
+        const message = FAULT_MESSAGES[executionFault] ??
+            `Unknown execution fault ${executionFault}; execution has been halted.`;
+        const source = this.findSourceLocation(instructionPc);
+        const sourceSuffix = source ? ` at ${source.line}:${source.column}` : '';
+        this.logger.error(`Runtime Error: ${message} at PC=0x${instructionPc
+            .toString(16).toUpperCase().padStart(3, '0')}${sourceSuffix}`);
+        this.onRuntimeFault?.({ fault: executionFault, pc: instructionPc, source });
+        this.executionStopped = true;
+    }
+
+    reportProgramExit() {
+        this.executionStopped = true;
+        const registers = this.core.getVRegistersView();
+        this.onProgramExit?.({ exitCode: registers?.[0] ?? null });
     }
 
     loadBin(source) {

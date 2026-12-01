@@ -6,12 +6,14 @@ Canvas visualization and pan/zoom/address inspection of 4 KiB memory.
 
 ## Detailed flow
 
-The view maps each of the 4096 addresses to a 64×64 cell, colors it by value and highlights current instruction bytes, I and pointer-selected cells. Pointer coordinates are converted from CSS client space to backing-canvas space. Wheel zoom anchors the world point under the cursor; drag moves the map; axis clamps constrain movement. Address information is cleared outside the valid grid.
+The view maps each of the 4096 addresses to a 64×64 cell, colors it by value and highlights current instruction bytes, I and pointer-selected cells. It snapshots memory and redraws only changed cells and markers between periodic full redraws; viewport transforms, canvas resizing, and periodic refresh trigger full redraws. Pointer coordinates are converted from CSS client space to backing-canvas space. Wheel zoom anchors the world point under the cursor; drag moves the map; axis clamps constrain movement.
 
 ## Function/component pages
 
 - [`constructor`](./functions/constructor.md)
 - [`draw`](./functions/draw.md)
+- [`drawCell`](./functions/drawcell.md)
+- [`redrawMarkerCells`](./functions/redrawmarkercells.md)
 - [`getCellColor`](./functions/getcellcolor.md)
 - [`drawAddressMarker`](./functions/drawaddressmarker.md)
 - [`strokeCell`](./functions/strokecell.md)

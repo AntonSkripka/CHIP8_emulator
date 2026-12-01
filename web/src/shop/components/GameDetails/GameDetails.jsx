@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { authorLine, releaseDate } from '../../utils/catalog.js';
 import {
@@ -5,7 +6,6 @@ import {
     DetailsBackdrop,
     DetailsCloseButton,
     DetailsHeader,
-    DetailsImage,
     DetailsImagePlaceholder,
     DetailsMeta,
     DetailsMetaItem,
@@ -19,7 +19,15 @@ import {
     DetailsKicker,
     StoreError,
     StorePrimaryButton,
-    StoreButton
+    StoreButton,
+    MediaCarousel,
+    MediaFrame,
+    MediaImage,
+    MediaNavButton,
+    MediaControls,
+    MediaCounter,
+    MediaIndicators,
+    MediaIndicator
 } from './GameDetails.styled.jsx';
 
 const DISPLAYED_FIELDS = new Set(['title', 'authors', 'images', 'desc', 'howto', 'release', 'options']);
@@ -27,7 +35,7 @@ const DISPLAYED_FIELDS = new Set(['title', 'authors', 'images', 'desc', 'howto',
 export function GameDetails({
     game,
     authors,
-    imageUrl,
+    imageUrls = [],
     busy,
     error,
     isClosing,
@@ -36,8 +44,14 @@ export function GameDetails({
     onSave,
     onLoad
 }) {
+    const [activeMediaIndex, setActiveMediaIndex] = useState(0);
     const additionalDetails = Object.entries(game).filter(([key]) => !DISPLAYED_FIELDS.has(key));
     const supportsEmulator = !game.platform || game.platform.toLowerCase() === 'chip8';
+    const activeMediaUrl = imageUrls[activeMediaIndex];
+
+    function showMedia(index) {
+        setActiveMediaIndex((index + imageUrls.length) % imageUrls.length);
+    }
 
     return createPortal(
         <DetailsBackdrop
@@ -57,9 +71,54 @@ export function GameDetails({
                         [ ESC ] CLOSE
                     </DetailsCloseButton>
                 </DetailsHeader>
-                {imageUrl
-                    ? <DetailsImage src={imageUrl} alt={`${game.title} gameplay preview`} />
-                    : <DetailsImagePlaceholder>NO PREVIEW AVAILABLE</DetailsImagePlaceholder>}
+                <MediaCarousel aria-label={`${game.title} screenshots`}>
+                    <MediaFrame>
+                        {activeMediaUrl
+                            ? <MediaImage
+                                key={activeMediaUrl}
+                                src={activeMediaUrl}
+                                alt={`${game.title} preview ${activeMediaIndex + 1}`}
+                            />
+                            : <DetailsImagePlaceholder>NO PREVIEW AVAILABLE</DetailsImagePlaceholder>}
+                        {imageUrls.length > 1 && <>
+                            <MediaNavButton
+                                type="button"
+                                $side="left"
+                                aria-label="Previous preview"
+                                onClick={() => showMedia(activeMediaIndex - 1)}
+                            >
+                                &lt;
+                            </MediaNavButton>
+                            <MediaNavButton
+                                type="button"
+                                $side="right"
+                                aria-label="Next preview"
+                                onClick={() => showMedia(activeMediaIndex + 1)}
+                            >
+                                &gt;
+                            </MediaNavButton>
+                        </>}
+                    </MediaFrame>
+                    {imageUrls.length > 1 && (
+                        <MediaControls>
+                            <MediaCounter aria-live="polite">
+                                FRAME {String(activeMediaIndex + 1).padStart(2, '0')} / {String(imageUrls.length).padStart(2, '0')}
+                            </MediaCounter>
+                            <MediaIndicators role="group" aria-label="Choose preview">
+                                {imageUrls.map((url, index) => (
+                                    <MediaIndicator
+                                        key={`${url}-${index}`}
+                                        type="button"
+                                        $active={index === activeMediaIndex}
+                                        aria-label={`Show preview ${index + 1}`}
+                                        aria-pressed={index === activeMediaIndex}
+                                        onClick={() => showMedia(index)}
+                                    />
+                                ))}
+                            </MediaIndicators>
+                        </MediaControls>
+                    )}
+                </MediaCarousel>
                 <DetailsMeta>
                     <DetailsMetaItem><DetailsMetaLabel>AUTHOR</DetailsMetaLabel><DetailsMetaValue>{authorLine(authors, game.authors)}</DetailsMetaValue></DetailsMetaItem>
                     <DetailsMetaItem><DetailsMetaLabel>RELEASE</DetailsMetaLabel><DetailsMetaValue>{releaseDate(game.release)}</DetailsMetaValue></DetailsMetaItem>

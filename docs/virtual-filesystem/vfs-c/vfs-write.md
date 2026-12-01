@@ -8,11 +8,11 @@ Signature: `EMSCRIPTEN_KEEPALIVE int vfs_write(const char* name, const uint8_t* 
 
 - **Input:** Filename, non-null data pointer, and nonzero file byte count.
 - **Output:** Returns 0 on success, -1 for invalid input or allocation failure, and -2 when no directory slot is available.
-- **Side-effects:** Code path and state changes: Validates name/data/nonzero size, finds an existing or free slot, writes new data first, frees the old chain after allocation succeeds, updates the directory entry, marks dirty, and returns a status code.
+- **Side-effects:** Validates the existing entry, writes a new payload chain, preserves existing metadata on replacement, refreshes the data and directory CRCs, marks dirty, and returns a status code.
 
 ## Detailed explanation
 
-Validates name/data/nonzero size, finds an existing or free slot, writes new data first, frees the old chain after allocation succeeds, updates the directory entry, marks dirty, and returns a status code.
+Validates name/data/nonzero size, finds an existing or free slot, writes new data first, frees the old payload chain after allocation succeeds, preserves attached metadata for a replacement, updates CRC-32 fields, marks dirty, and returns a status code.
 
 ## Terminology
 
@@ -22,4 +22,4 @@ Validates name/data/nonzero size, finds an existing or free slot, writes new dat
 
 ## Potential weak points
 
-Replacement allocates the new chain before freeing the old one, so it can fail for lack of temporary free clusters even when the old file’s clusters would be enough after deletion.
+Replacement allocates the new chain before freeing the old one, so it can fail for lack of temporary free clusters even when the old file's clusters would be enough after deletion.

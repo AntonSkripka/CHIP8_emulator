@@ -6,7 +6,7 @@ The HTML document, browser entry module, terminal navigation, theme selection an
 
 ## Data and control flow
 
-`web/index.html` defines the screen and control elements and loads `web/src/ui/terminal_shell.js`. The shell initializes theme/background behavior, controls screen visibility and keyboard navigation, and starts `web/src/app/main.js` only when entering emulator or store workflows. The application bootstrap opens browser storage, initializes the WebAssembly VFS and emulator, then wires UI/input managers and event handlers.
+`web/index.html` defines the screen and control elements and loads `web/src/ui/terminal_shell.js`. The shell initializes theme/background behavior, controls screen visibility and keyboard navigation, and starts `web/src/app/main.js` only when entering emulator or store workflows. Settings include a persistent GIF preview color choice independent of the four UI themes: `theme` applies the current palette filter, while `original` removes the filter from store previews. The application bootstrap opens browser storage, initializes the WebAssembly VFS and emulator, then wires UI/input managers and event handlers.
 
 ## Covered files
 

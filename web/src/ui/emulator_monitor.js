@@ -4,8 +4,14 @@ export class EmulatorMonitor {
         this.document = documentRef;
         this.stackContainer = stackContainer;
         this.regElements = [];
+        this.lastRegisters = new Int16Array(16).fill(-1);
+        this.lastPC = -1;
+        this.lastIndex = -1;
+        this.lastCallStackPointer = -1;
+        this.lastStackPointer = -1;
         this.lastStackSize = -1;
         this.lastStackStart = -1;
+        this.lastStackVersion = -1;
         this.createDebugUI(debugPanel);
     }
 
@@ -13,17 +19,34 @@ export class EmulatorMonitor {
         const registers = this.core.getVRegistersView();
         if (!registers) return;
 
-        registers.forEach((register, index) => {
-            const value = register.toString(16).toUpperCase().padStart(2, '0');
-            if (this.regElements[index].textContent !== value) {
-                this.regElements[index].textContent = value;
+        for (let index = 0; index < registers.length; index++) {
+            const register = registers[index];
+            if (this.lastRegisters[index] !== register) {
+                this.regElements[index].textContent = register.toString(16).toUpperCase().padStart(2, '0');
+                this.lastRegisters[index] = register;
             }
-        });
+        }
 
-        this.pcElement.textContent = `0x${this.core.getPC().toString(16).toUpperCase().padStart(3, '0')}`;
-        this.iElement.textContent = `0x${this.core.getI().toString(16).toUpperCase().padStart(3, '0')}`;
-        this.spElement.textContent = `0x${this.core.getCallStackPtr().toString(16).toUpperCase().padStart(2, '0')}`;
-        this.spdElement.textContent = this.core.getSpd();
+        const pc = this.core.getPC();
+        if (this.lastPC !== pc) {
+            this.pcElement.textContent = `0x${pc.toString(16).toUpperCase().padStart(3, '0')}`;
+            this.lastPC = pc;
+        }
+        const indexRegister = this.core.getI();
+        if (this.lastIndex !== indexRegister) {
+            this.iElement.textContent = `0x${indexRegister.toString(16).toUpperCase().padStart(3, '0')}`;
+            this.lastIndex = indexRegister;
+        }
+        const callStackPointer = this.core.getCallStackPtr();
+        if (this.lastCallStackPointer !== callStackPointer) {
+            this.spElement.textContent = `0x${callStackPointer.toString(16).toUpperCase().padStart(2, '0')}`;
+            this.lastCallStackPointer = callStackPointer;
+        }
+        const stackPointer = this.core.getSpd();
+        if (this.lastStackPointer !== stackPointer) {
+            this.spdElement.textContent = stackPointer;
+            this.lastStackPointer = stackPointer;
+        }
     }
 
     updateStackUI() {
@@ -31,12 +54,17 @@ export class EmulatorMonitor {
 
         const stackSize = this.core.getSpd();
         const startIndex = Math.max(0, stackSize - 64);
-        if (this.lastStackSize === stackSize && this.lastStackStart === startIndex) return;
+        const stackVersion = this.core.getStackVersion?.() ?? stackSize;
+        if (this.lastStackSize === stackSize && this.lastStackStart === startIndex &&
+            this.lastStackVersion === stackVersion) return;
 
+        const stackValues = this.core.getDataStackView?.();
         this.stackContainer.replaceChildren();
         for (let index = stackSize - 1; index >= startIndex; index--) {
             const cell = this.document.createElement('div');
-            const value = this.core.getStackValue(index);
+            const value = stackValues
+                ? stackValues[index]
+                : this.core.getStackValue(index);
             cell.className = 'stack-cell';
             cell.textContent = `#${index.toString().padStart(4, '0')}: 0x${value.toString(16).toUpperCase().padStart(2, '0')}`;
             this.stackContainer.appendChild(cell);
@@ -44,11 +72,18 @@ export class EmulatorMonitor {
 
         this.lastStackSize = stackSize;
         this.lastStackStart = startIndex;
+        this.lastStackVersion = stackVersion;
     }
 
     reset() {
         this.lastStackSize = -1;
         this.lastStackStart = -1;
+        this.lastStackVersion = -1;
+        this.lastRegisters.fill(-1);
+        this.lastPC = -1;
+        this.lastIndex = -1;
+        this.lastCallStackPointer = -1;
+        this.lastStackPointer = -1;
         this.updateStackUI();
     }
 

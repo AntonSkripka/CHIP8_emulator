@@ -6,12 +6,13 @@ Portal-based detail dialog, metadata display and save/run controls.
 
 ## Detailed flow
 
-The detail view creates a portal in `document.body`, presents an accessible modal dialog and handles backdrop-only clicks. Known fields are rendered in dedicated sections; other game properties become metadata rows via `formatValue`. It disables run/save for busy actions and non-CHIP-8 platforms. The caller owns animation completion and action behavior.
+The detail view creates a portal in `document.body`, presents an accessible modal dialog and handles backdrop-only clicks. Its preview carousel supports next/previous controls, direct indicators, and a frame counter when multiple images exist. Known fields are rendered in dedicated sections; other game properties become metadata rows via `formatValue`. It disables run/save for busy actions and non-CHIP-8 platforms. The caller owns animation completion and action behavior.
 
 ## Function/component pages
 
 - [`GameDetails`](./functions/gamedetails.md)
 - [`formatValue`](./functions/formatvalue.md)
+- [`showMedia`](./functions/showmedia.md)
 
 ## Dependencies and exact paths
 

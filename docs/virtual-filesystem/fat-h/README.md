@@ -4,7 +4,7 @@
 
 ## Responsibility
 
-Defines the on-disk boot-sector and directory-entry layouts, FAT constants, and low-level filesystem declarations. The file defines types/constants and declarations; function behavior is specified by the implementation pages linked below.
+Defines the version-3 on-disk boot-sector and directory-entry layouts, FAT constants, including CRC-32 fields, metadata chains and catalog IDs, and low-level filesystem declarations. The file defines types/constants and declarations; function behavior is specified by the implementation pages linked below.
 
 ## Functions in this file
 
@@ -19,6 +19,12 @@ Defines the on-disk boot-sector and directory-entry layouts, FAT constants, and 
 - [`fat_recount_free_clusters`](../fat-c/fat-recount-free-clusters.md)
 - [`fat_get_entry_size`](../fat-c/fat-get-entry-size.md)
 - [`fat_get_free_space_bytes`](../fat-c/fat-get-free-space-bytes.md)
+- [`fat_crc32`](../fat-c/fat-crc32.md)
+- [`fat_update_entry_checksum`](../fat-c/fat-update-entry-checksum.md)
+- [`fat_verify_entry_checksum`](../fat-c/fat-verify-entry-checksum.md)
+- [`fat_migrate_legacy_disk`](../fat-c/fat-migrate-legacy-disk.md)
+- [`fat_migrate_v2_disk`](../fat-c/fat-migrate-v2-disk.md)
+- [`fat_get_entry_catalog_id`](../fat-c/fat-get-entry-catalog-id.md)
 
 ## Terminology
 
