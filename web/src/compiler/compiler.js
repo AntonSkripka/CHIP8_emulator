@@ -2,7 +2,7 @@ import { asmToBin } from '../assembler/asm.js';
 import { languageError } from './errors.js';
 import { parseProgramWithModules } from './module_loader.js';
 import { analyzeProgram } from './semantic.js';
-import { encodeNumericBytes, numericType } from '../numeric_types.js';
+import { encodeNumericBytes, numericType } from './numeric_types.js';
 import { valueTypeWidth } from './types.js';
 
 const BASE_ADDRESS = 0x200;

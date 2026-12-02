@@ -1,4 +1,4 @@
-import { isNumericType, numericType } from '../numeric_types.js';
+import { isNumericType, numericType } from './numeric_types.js';
 
 export function pointerType(type) {
     return `*${type}`;

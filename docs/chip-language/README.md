@@ -24,7 +24,7 @@ The public entry point `compile` loads the root source and imports, tokenizes an
 - [`web/src/compiler/stdlib.js`](./stdlib/README.md)
 - [`web/src/compiler/types.js`](./types/README.md)
 - [`web/src/compiler/bundled_standard_library.js`](./bundled-standard-library/README.md)
-- [`web/src/numeric_types.js`](./numeric-types/README.md)
+- [`web/src/compiler/numeric_types.js`](./numeric-types/README.md)
 - [`web/src/compiler/stdlib/`](./stdlib-source/README.md)
 
 ## Terms

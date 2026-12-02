@@ -1,4 +1,4 @@
-import { numericType } from '../numeric_types.js';
+import { numericType } from '../compiler/numeric_types.js';
 
 const DEFAULT_ORIGIN = 0x200;
 const MEMORY_SIZE = 0x1000;

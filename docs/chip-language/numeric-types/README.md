@@ -1,4 +1,4 @@
-# `web/src/numeric_types.js`
+# `web/src/compiler/numeric_types.js`
 
 ## Responsibility
 

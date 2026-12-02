@@ -1,5 +1,5 @@
 import { languageError } from './errors.js';
-import { isNumericType } from '../numeric_types.js';
+import { isNumericType } from './numeric_types.js';
 import { isScalarType, isValueType } from './types.js';
 
 const BINARY_PRECEDENCE = new Map([

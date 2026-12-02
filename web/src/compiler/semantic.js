@@ -6,7 +6,7 @@ import {
     numericRawValue,
     numericType,
     numericValueFits
-} from '../numeric_types.js';
+} from './numeric_types.js';
 import {
     isPointerType,
     pointerPointeeType,
