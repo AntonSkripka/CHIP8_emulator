@@ -1,24 +1,24 @@
 # `useMemo-filtered-games`
 
-**Source:** `web/src/shop/components/App/App.jsx` · **Declaration:** `useMemo(() => filterByGenre(games, filterGenre), [games, filterGenre])`
+**Source:** `web/src/shop/components/App/App.jsx` · **Declaration:** `useMemo(() => filterByGenreOrFavorites(games, filterGenre, favoritesSet), [games, filterGenre, favoritesSet])`
 
 ## Essence
 
-Returns all games for the all-filter or only games matching the selected genre.
+Returns all games, only favorites, or games matching the selected genre.
 
 ## Contract
 
-- **Input:** `games` and selected `filterGenre`.
-- **Output:** All records for `all`, otherwise only exact genre matches.
+- **Input:** `games`, selected `filterGenre`, and `favoritesSet`.
+- **Output:** All records for `all`, favorite records for `favorites`, or records with an exact matching genre.
 - **Side effects:** Caches a derived value for the listed dependencies; its calculation does not mutate application state.
 
 ## Deep explanation
 
-The `all` branch returns the original games array; otherwise a strict equality filter matches `game.genre` to `filterGenre`.
+The `all` branch returns the original games array. The `favorites` branch tests each game's slug against the memoized `Set`; all other values use strict equality between `game.genre` and `filterGenre`.
 
 ## Potential weak points
 
-Filtering uses strict genre equality and does not normalize case or whitespace beyond the default `Other` value.
+Genre filtering uses strict equality and does not normalize case/whitespace. Favorite filtering excludes saved slugs not present in the currently loaded catalogue.
 
 ## Glossary
 

@@ -4,21 +4,21 @@
 
 ## Essence
 
-Stores the selected genre filter; `all` means no genre restriction.
+Stores the selected filter mode: `all`, `favorites`, or a genre name.
 
 ## Contract
 
-- **Input:** `'all'` before a genre button is selected. React also returns the matching setter.
+- **Input:** `'all'` initially; buttons may set `'favorites'` or an exact genre name. React also returns the matching setter.
 - **Output:** Current value and setter; setter schedules a component render.
 - **Side effects:** Registers this state slot; later calls to its setter schedule a React render.
 
 ## Deep explanation
 
-Genre buttons store the exact genre label; the memoized filtered list compares that label against each game's normalized `genre`.
+The favorites control toggles between `favorites` and `all`; genre buttons store the exact genre label. The memoized list treats these special modes separately and compares other values against each game's normalized `genre`.
 
 ## Potential weak points
 
-The selected genre must exactly match a catalogue genre string; no case/whitespace normalization is applied.
+Genre values must exactly match a catalogue label; `all` and `favorites` are reserved filter modes.
 
 ## Glossary
 

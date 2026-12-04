@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { GameCard } from '../GameCard/GameCard.jsx';
 import { GameDetails } from '../GameDetails/GameDetails.jsx';
 import {
+    FavouriteButton,
     GameGrid,
     GenreButton,
     GenreFilters,
@@ -15,6 +16,7 @@ import {
 
 export default function App({ bridge }) {
     const [catalog, setCatalog] = useState(null);
+    const [favoriteSlugs, setFavoriteSlugs] = useState([]);
     const [selectedSlug, setSelectedSlug] = useState(null);
     const [isDetailsClosing, setIsDetailsClosing] = useState(false);
     const [error, setError] = useState('');
@@ -23,14 +25,20 @@ export default function App({ bridge }) {
 
     useEffect(() => {
         let active = true;
-        bridge.loadCatalog()
-            .then((data) => {
-                if (active) setCatalog(data);
+        Promise.all([
+            bridge.loadCatalog(),
+            bridge.loadFavorites ? bridge.loadFavorites() : Promise.resolve([])
+        ])
+            .then(([catalogData, favoritesData]) => {
+                if (!active) return;
+                setCatalog(catalogData);
+                setFavoriteSlugs(favoritesData);
             })
             .catch((loadError) => {
-                console.error('Could not load game catalog:', loadError);
+                console.error('Could not load game store data:', loadError);
                 if (active) setError('CATALOG DATA COULD NOT BE LOADED.');
             });
+
         return () => {
             active = false;
         };
@@ -53,6 +61,41 @@ export default function App({ bridge }) {
     const selectedGame = selectedSlug && catalog
         ? { slug: selectedSlug, ...catalog.programs[selectedSlug] }
         : null;
+
+    const favoritesSet = useMemo(() => new Set(favoriteSlugs), [favoriteSlugs]);
+
+    const favoritesCount = useMemo(
+        () => games.filter((game) => favoritesSet.has(game.slug)).length,
+        [games, favoritesSet]
+    );
+
+    const isSelectedFavorite = Boolean(selectedGame && favoritesSet.has(selectedGame.slug));
+
+    const handleToggleFavorite = useCallback((slug) => {
+        setFavoriteSlugs((prev) =>
+            prev.includes(slug)
+                ? prev.filter((item) => item !== slug)
+                : [...prev, slug]
+        );
+
+        if (bridge.toggleFavorite) {
+            bridge.toggleFavorite(slug)
+                .then((syncedSlugs) => {
+                    setFavoriteSlugs(syncedSlugs);
+                })
+                .catch((toggleError) => {
+                    console.error('Could not update favorites:', toggleError);
+                });
+        }
+    }, [bridge]);
+
+    const filteredGames = useMemo(() => {
+        if (filterGenre === 'all') return games;
+        if (filterGenre === 'favorites') {
+            return games.filter((game) => favoritesSet.has(game.slug));
+        }
+        return games.filter((game) => game.genre === filterGenre);
+    }, [games, filterGenre, favoritesSet]);
 
     useEffect(() => {
         if (!selectedSlug) return undefined;
@@ -80,7 +123,7 @@ export default function App({ bridge }) {
         };
         document.addEventListener('keydown', handleKeyDown, true);
         return () => document.removeEventListener('keydown', handleKeyDown, true);
-    }, [selectedSlug, isDetailsClosing]);
+    }, [selectedSlug, isDetailsClosing, handleToggleFavorite]);
 
     function closeDetails() {
         if (selectedSlug && !isDetailsClosing) {
@@ -107,18 +150,24 @@ export default function App({ bridge }) {
         }
     }
 
-    const filteredGames = useMemo(() => {
-        if (filterGenre === 'all') return games;
-        return games.filter(game => game.genre === filterGenre);
-    }, [games, filterGenre]);
-
     return (
         <StoreRoot>
             <StoreToolbar>
                 <div>
-                    <StoreKicker>{catalog ? `${filterGenre.toUpperCase()} GAMES` : '...'} / {catalog ? filteredGames.length : '...'} TITLES</StoreKicker>
+                    <StoreKicker>
+                        {catalog ? `${filterGenre === 'favorites' ? 'FAVORITE' : filterGenre.toUpperCase()} GAMES` : '...'} / {catalog ? filteredGames.length : '...'} TITLES
+                    </StoreKicker>
                     <StoreDescription>SELECT A GAME TO VIEW ITS DETAILS, ADD IT TO DISK, OR RUN IT.</StoreDescription>
                     <GenreFilters aria-label="Filter games by genre">
+                        <FavouriteButton
+                            type="button"
+                            $active={filterGenre === 'favorites'}
+                            aria-pressed={filterGenre === 'favorites'}
+                            onClick={() => setFilterGenre(filterGenre === 'favorites' ? 'all' : 'favorites')}
+                        >
+                            <span className="star-icon" aria-hidden="true">{favoritesCount > 0 ? '★' : '☆'}</span>
+                            <span> Favorites ({favoritesCount})</span>
+                        </FavouriteButton>
                         {genres.map(([genre, count]) => (
                             <GenreButton
                                 key={genre}
@@ -145,21 +194,29 @@ export default function App({ bridge }) {
             {error && !selectedGame && <StoreMessage role="alert" $error>{error}</StoreMessage>}
 
             {catalog ? (
-                <GameGrid>
-                    {filteredGames.map((game) => (
-                        <GameCard
-                            key={game.slug}
-                            game={game}
-                            authors={catalog.authors}
-                            imageUrl={game.images?.[0] ? bridge.assetUrl(game.images[0]) : ''}
-                            onSelect={() => {
-                                setError('');
-                                setIsDetailsClosing(false);
-                                setSelectedSlug(game.slug);
-                            }}
-                        />
-                    ))}
-                </GameGrid>
+                filteredGames.length > 0 ? (
+                    <GameGrid>
+                        {filteredGames.map((game) => (
+                            <GameCard
+                                key={game.slug}
+                                game={game}
+                                authors={catalog.authors}
+                                imageUrl={game.images?.[0] ? bridge.assetUrl(game.images[0]) : ''}
+                                onSelect={() => {
+                                    setError('');
+                                    setIsDetailsClosing(false);
+                                    setSelectedSlug(game.slug);
+                                }}
+                            />
+                        ))}
+                    </GameGrid>
+                ) : (
+                    <StoreMessage>
+                        {filterGenre === 'favorites'
+                            ? 'NO FAVORITE GAMES YET. ADD ANY GAME TO PIN IT HERE.'
+                            : 'NO GAMES FOUND FOR THIS FILTER.'}
+                    </StoreMessage>
+                )
             ) : (
                 <StoreMessage>LOADING CATALOG...</StoreMessage>
             )}
@@ -173,6 +230,7 @@ export default function App({ bridge }) {
                     busy={busy}
                     error={error}
                     isClosing={isDetailsClosing}
+                    isFavorite={isSelectedFavorite}
                     onClose={closeDetails}
                     onAnimationEnd={(event) => {
                         if (isDetailsClosing && event.target === event.currentTarget) {
@@ -185,6 +243,7 @@ export default function App({ bridge }) {
                         await bridge.loadGame(selectedGame.slug, selectedGame.options);
                         closeDetails();
                     })}
+                    onToggleFavorite={() => handleToggleFavorite(selectedGame.slug)}
                 />
             )}
         </StoreRoot>

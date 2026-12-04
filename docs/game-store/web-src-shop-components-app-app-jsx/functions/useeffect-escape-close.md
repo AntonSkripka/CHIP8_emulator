@@ -1,6 +1,6 @@
 # `useEffect-escape-close`
 
-**Source:** `web/src/shop/components/App/App.jsx` · **Declaration:** `useEffect(() => addEscapeListener(selectedSlug, isDetailsClosing), [selectedSlug, isDetailsClosing])`
+**Source:** `web/src/shop/components/App/App.jsx` · **Declaration:** `useEffect(() => addEscapeListener(selectedSlug, isDetailsClosing), [selectedSlug, isDetailsClosing, handleToggleFavorite])`
 
 ## Essence
 
@@ -14,7 +14,7 @@ Adds a capture-phase Escape listener while details are open and removes it when 
 
 ## Deep explanation
 
-A capture-phase document listener prevents default and propagation for Escape, then invokes `closeDetails`; cleanup removes the same listener.
+A capture-phase document listener prevents default and propagation for Escape, then invokes `closeDetails`; cleanup removes the same listener. The effect also depends on `handleToggleFavorite`, so a bridge change that recreates that callback causes the listener to be replaced.
 
 ## Potential weak points
 

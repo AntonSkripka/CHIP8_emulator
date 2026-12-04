@@ -1,6 +1,8 @@
 import romIntegrityManifest from '../../storage/rom_integrity_manifest.json' with { type: 'json' };
 import { verifyRomMerkle } from '../../storage/rom_integrity.js';
 
+const FAVORITES_STORAGE_KEY = 'chip8_store_favorites';
+
 export class EmulatorBridge {
     constructor({
         disk,
@@ -9,6 +11,7 @@ export class EmulatorBridge {
         fetchRef = fetch,
         baseUrl,
         documentRef = document,
+        storageRef = null,
         onLaunch = () => {}
     }) {
         this.disk = disk;
@@ -17,8 +20,58 @@ export class EmulatorBridge {
         this.fetch = fetchRef;
         this.baseUrl = baseUrl;
         this.document = documentRef;
+        this.storage = storageRef ?? this.resolveDefaultStorage();
+        this.memoryStorage = new Map();
         this.onLaunch = onLaunch;
         this.catalogPromise = null;
+    }
+
+    resolveDefaultStorage() {
+        try {
+            return typeof localStorage !== 'undefined' ? localStorage : null;
+        } catch {
+            return null;
+        }
+    }
+
+    async loadFavorites() {
+        try {
+            const raw = this.storage
+                ? this.storage.getItem(FAVORITES_STORAGE_KEY)
+                : this.memoryStorage.get(FAVORITES_STORAGE_KEY);
+            if (!raw) return [];
+            const parsed = JSON.parse(raw);
+            return Array.isArray(parsed)
+                ? parsed.filter((item) => typeof item === 'string')
+                : [];
+        } catch (error) {
+            console.warn('Could not read favorites from storage:', error);
+            return [];
+        }
+    }
+
+    async saveFavorites(slugs) {
+        const uniqueSlugs = Array.from(new Set(slugs.filter((item) => typeof item === 'string')));
+        const serialized = JSON.stringify(uniqueSlugs);
+        try {
+            if (this.storage) {
+                this.storage.setItem(FAVORITES_STORAGE_KEY, serialized);
+            } else {
+                this.memoryStorage.set(FAVORITES_STORAGE_KEY, serialized);
+            }
+        } catch (error) {
+            console.warn('Could not persist favorites to storage:', error);
+            this.memoryStorage.set(FAVORITES_STORAGE_KEY, serialized);
+        }
+        return uniqueSlugs;
+    }
+
+    async toggleFavorite(slug) {
+        const current = await this.loadFavorites();
+        const next = current.includes(slug)
+            ? current.filter((item) => item !== slug)
+            : [...current, slug];
+        return this.saveFavorites(next);
     }
 
     async loadCatalog() {

@@ -4,21 +4,21 @@
 
 ## Essence
 
-Loads catalogue state, derives sorted/filterable game data, manages details-dialog lifecycle, and dispatches save/run actions through the bridge.
+Loads catalogue and optional saved favorites, derives sorted/filterable game data, manages the details-dialog lifecycle, and dispatches favorite/save/run actions through the bridge.
 
 ## Contract
 
 - **Input:** Props `{ bridge }`.
-- **Output:** A React element tree for the store toolbar, genre controls, loading/error state, game grid and optional selected-game dialog.
-- **Side effects:** Registers/removes DOM or window listeners. Updates React state. Performs asynchronous fetch/data loading. Changes page scroll or root overflow. Logs an error or warning through the supplied logger/console.
+- **Output:** A React element tree for the store toolbar, genre/favorites controls, loading/error or empty state, game grid and optional selected-game dialog.
+- **Side effects:** Registers/removes DOM or window listeners. Updates React state. Loads catalogue and favorites asynchronously. Changes page scroll or root overflow. May persist favorite changes through the bridge. Logs errors through the console.
 
 ## Deep explanation
 
-`App` receives `bridge`. It owns six states (catalog, selected slug, closing, error, busy, genre) and memoizes sorted games, genre counts, sorted genres and filtered games. Its effects load the catalogue, lock scroll and listen for Escape; JSX conditionally renders the dialog only when a selected game resolves.
+`App` receives `bridge` and owns seven states: catalog, favorite slugs, selected slug, closing, error, busy and filter mode. The catalogue-loading effect runs `loadCatalog` and optional `loadFavorites` concurrently; if favorites are unsupported it starts empty, while a rejection from either request takes the shared catalog-error path. Memoized values sort games, count genres/favorites, build the favorite lookup set and filter games. In `all` mode every game is shown, `favorites` mode matches saved slugs, and other modes match a genre. The toggle callback updates local slugs optimistically, then replaces them with the bridge's persisted result when `toggleFavorite` exists. The toolbar exposes the favorite count and empty state; selected-game details receive the current favorite flag and a toggle callback. Existing effects lock scroll and listen for Escape, while save/run actions retain shared busy/error handling.
 
 ## Potential weak points
 
-The catalogue endpoint is only shallowly validated by the bridge, so records with missing title/genre/options can still reach sorting, filtering or detail rendering.
+Favorite changes are optimistic and are not rolled back if persistence fails. Rapid concurrent toggles can resolve out of order because each bridge response replaces the current local list. Stored slugs not present in the loaded catalogue do not contribute to the displayed count.
 
 ## Glossary
 

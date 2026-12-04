@@ -104,6 +104,14 @@ const buttonStyles = ({ theme }) => `
         cursor: not-allowed;
         opacity: 0.6;
     }
+
+    .star-icon {
+        display: inline-flex;
+        align-items: center;
+        line-height: 1;
+        font-size: 1em;
+        /* transform: translateY(-0.06em); */
+    }
 `;
 
 export const DetailsCloseButton = styled.button`

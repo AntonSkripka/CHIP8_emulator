@@ -30,7 +30,7 @@ import {
     MediaIndicator
 } from './GameDetails.styled.jsx';
 
-const DISPLAYED_FIELDS = new Set(['title', 'authors', 'images', 'desc', 'howto', 'release', 'options']);
+const DISPLAYED_FIELDS = new Set(['slug', 'title', 'authors', 'images', 'desc', 'howto', 'release', 'options']);
 
 export function GameDetails({
     game,
@@ -39,10 +39,12 @@ export function GameDetails({
     busy,
     error,
     isClosing,
+    isFavorite = false,
     onClose,
     onAnimationEnd,
     onSave,
-    onLoad
+    onLoad,
+    onToggleFavorite
 }) {
     const [activeMediaIndex, setActiveMediaIndex] = useState(0);
     const additionalDetails = Object.entries(game).filter(([key]) => !DISPLAYED_FIELDS.has(key));
@@ -154,6 +156,15 @@ export function GameDetails({
                         title={supportsEmulator ? undefined : 'Only CHIP-8 games can be added to the virtual disk.'}
                     >
                         ADD TO VIRTUAL DISK
+                    </StoreButton>
+                    <StoreButton
+                        type="button"
+                        onClick={onToggleFavorite}
+                        aria-pressed={isFavorite}
+                        $active={isFavorite}
+                    >
+                        <span className="star-icon" aria-hidden="true">{isFavorite ? '★' : '☆'}</span>
+                        <span>{isFavorite ? ' FAVORITED' : ' ADD TO FAVORITES'}</span>
                     </StoreButton>
                 </DetailsActions>
             </DetailsPanel>

@@ -59,6 +59,18 @@ export const ResetButton = styled(GenreButton)`
     margin-left: auto;
 `;
 
+export const FavouriteButton = styled(GenreButton)`
+    margin-right: 80px;
+
+    .star-icon {
+        display: inline-flex;
+        align-items: center;
+        line-height: 1;
+        font-size: 1em;
+        /* transform: translateY(-0.06em); */
+    }
+`;
+
 export const StoreKicker = styled.p`
     margin: 0 0 5px;
     color: ${({ theme }) => theme.accentColor};

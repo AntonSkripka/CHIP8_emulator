@@ -1711,6 +1711,12 @@
       "file": "docs/game-store/web-src-shop-components-app-app-jsx/functions/handlekeydown.md"
     },
     {
+      "id": "function-game-store-web-src-shop-components-app-app-jsx-functions-handletogglefavorite",
+      "label": "`handleToggleFavorite`",
+      "group": "function",
+      "file": "docs/game-store/web-src-shop-components-app-app-jsx/functions/handletogglefavorite.md"
+    },
+    {
       "id": "function-game-store-web-src-shop-components-app-app-jsx-functions-performaction",
       "label": "`performAction`",
       "group": "function",
@@ -1739,6 +1745,18 @@
       "label": "`useMemo-filtered-games`",
       "group": "function",
       "file": "docs/game-store/web-src-shop-components-app-app-jsx/functions/usememo-filtered-games.md"
+    },
+    {
+      "id": "function-game-store-web-src-shop-components-app-app-jsx-functions-usememo-favorites-count",
+      "label": "`useMemo-favorites-count`",
+      "group": "function",
+      "file": "docs/game-store/web-src-shop-components-app-app-jsx/functions/usememo-favorites-count.md"
+    },
+    {
+      "id": "function-game-store-web-src-shop-components-app-app-jsx-functions-usememo-favorites-set",
+      "label": "`useMemo-favorites-set`",
+      "group": "function",
+      "file": "docs/game-store/web-src-shop-components-app-app-jsx/functions/usememo-favorites-set.md"
     },
     {
       "id": "function-game-store-web-src-shop-components-app-app-jsx-functions-usememo-genre-counts",
@@ -1781,6 +1799,12 @@
       "label": "`useState` — error",
       "group": "function",
       "file": "docs/game-store/web-src-shop-components-app-app-jsx/functions/usestate-error.md"
+    },
+    {
+      "id": "function-game-store-web-src-shop-components-app-app-jsx-functions-usestate-favorite-slugs",
+      "label": "`useState-favorite-slugs`",
+      "group": "function",
+      "file": "docs/game-store/web-src-shop-components-app-app-jsx/functions/usestate-favorite-slugs.md"
     },
     {
       "id": "function-game-store-web-src-shop-components-app-app-jsx-functions-usestate-filter-genre",
@@ -4919,6 +4943,11 @@
     },
     {
       "source": "file-game-store-web-src-shop-components-app-app-jsx",
+      "target": "function-game-store-web-src-shop-components-app-app-jsx-functions-handletogglefavorite",
+      "type": "contains"
+    },
+    {
+      "source": "file-game-store-web-src-shop-components-app-app-jsx",
       "target": "function-game-store-web-src-shop-components-app-app-jsx-functions-performaction",
       "type": "contains"
     },
@@ -4940,6 +4969,16 @@
     {
       "source": "file-game-store-web-src-shop-components-app-app-jsx",
       "target": "function-game-store-web-src-shop-components-app-app-jsx-functions-usememo-filtered-games",
+      "type": "contains"
+    },
+    {
+      "source": "file-game-store-web-src-shop-components-app-app-jsx",
+      "target": "function-game-store-web-src-shop-components-app-app-jsx-functions-usememo-favorites-count",
+      "type": "contains"
+    },
+    {
+      "source": "file-game-store-web-src-shop-components-app-app-jsx",
+      "target": "function-game-store-web-src-shop-components-app-app-jsx-functions-usememo-favorites-set",
       "type": "contains"
     },
     {
@@ -4975,6 +5014,11 @@
     {
       "source": "file-game-store-web-src-shop-components-app-app-jsx",
       "target": "function-game-store-web-src-shop-components-app-app-jsx-functions-usestate-error",
+      "type": "contains"
+    },
+    {
+      "source": "file-game-store-web-src-shop-components-app-app-jsx",
+      "target": "function-game-store-web-src-shop-components-app-app-jsx-functions-usestate-favorite-slugs",
       "type": "contains"
     },
     {
@@ -8294,6 +8338,11 @@
     },
     {
       "source": "file-game-store-web-src-shop-components-app-app-jsx",
+      "target": "function-game-store-web-src-shop-components-app-app-jsx-functions-handletogglefavorite",
+      "type": "references"
+    },
+    {
+      "source": "file-game-store-web-src-shop-components-app-app-jsx",
       "target": "function-game-store-web-src-shop-components-app-app-jsx-functions-usestate-catalog",
       "type": "references"
     },
@@ -8355,6 +8404,21 @@
     {
       "source": "file-game-store-web-src-shop-components-app-app-jsx",
       "target": "function-game-store-web-src-shop-components-app-app-jsx-functions-usememo-filtered-games",
+      "type": "references"
+    },
+    {
+      "source": "file-game-store-web-src-shop-components-app-app-jsx",
+      "target": "function-game-store-web-src-shop-components-app-app-jsx-functions-usememo-favorites-count",
+      "type": "references"
+    },
+    {
+      "source": "file-game-store-web-src-shop-components-app-app-jsx",
+      "target": "function-game-store-web-src-shop-components-app-app-jsx-functions-usememo-favorites-set",
+      "type": "references"
+    },
+    {
+      "source": "file-game-store-web-src-shop-components-app-app-jsx",
+      "target": "function-game-store-web-src-shop-components-app-app-jsx-functions-usestate-favorite-slugs",
       "type": "references"
     },
     {
